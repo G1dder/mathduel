@@ -1,0 +1,653 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
+  <title>MathDuel — Математическая дуэль</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --bg: #0b1020;
+      --panel: #131c30;
+      --panel2: #1b2740;
+      --blue: #3978f6;
+      --text: #f4f7ff;
+      --muted: #8c9ab5;
+      --green: #35cf91;
+      --red: #fa6475;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 0%, #1b3157 0%, transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    button, input { font: inherit; }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 48px;
+    }
+
+    .logo {
+      font-size: 27px;
+      font-weight: 900;
+      letter-spacing: -1.5px;
+    }
+
+    .logo span { color: #60a5fa; }
+
+    .online {
+      color: var(--green);
+      border: 1px solid #286e57;
+      background: #12352d;
+      border-radius: 30px;
+      padding: 7px 13px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .hero h1 {
+      font-size: clamp(29px, 7vw, 40px);
+      margin: 0 0 12px;
+      letter-spacing: -1.5px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 2px;
+    }
+
+    .panel {
+      background: linear-gradient(145deg, #192641, #111a2d);
+      border: 1px solid #293955;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 25px 70px #0007;
+    }
+
+    .panel h2 {
+      margin: 0 0 24px;
+      text-align: center;
+      font-size: 20px;
+    }
+
+    .field { margin-bottom: 17px; }
+
+    label {
+      display: block;
+      color: #b6c3da;
+      font-size: 12px;
+      margin-bottom: 9px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid #344665;
+      border-radius: 11px;
+      padding: 15px;
+      background: #0c1425;
+      color: white;
+      outline: none;
+      transition: border .2s;
+    }
+
+    input:focus { border-color: var(--blue); }
+
+    input::placeholder { color: #66748e; }
+
+    .btn {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: 11px;
+      padding: 16px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: .2s;
+    }
+
+    .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .btn:disabled { opacity: .5; cursor: wait; transform: none; }
+
+    .primary {
+      color: white;
+      background: linear-gradient(110deg, #3978f6, #2560d9);
+      box-shadow: 0 7px 22px #2563eb40;
+    }
+
+    .secondary {
+      color: #dce8ff;
+      background: #293954;
+    }
+
+    .separator {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #74829d;
+      font-size: 11px;
+      margin: 23px 0;
+    }
+
+    .separator::before, .separator::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #34425c;
+    }
+
+    .footer {
+      text-align: center;
+      color: #71809c;
+      font-size: 11px;
+      letter-spacing: 1px;
+      margin-top: 25px;
+    }
+
+    .hidden { display: none !important; }
+
+    .message {
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #263650;
+      color: #dce8ff;
+      font-size: 13px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .message.error {
+      background: #48232d;
+      color: #ffabb5;
+    }
+
+    .room-code {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 8px;
+      color: #70a8ff;
+      text-align: center;
+      margin: 22px 0;
+    }
+
+    .players {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 22px 0;
+    }
+
+    .player {
+      background: #0c1425;
+      border: 1px solid #344665;
+      border-radius: 12px;
+      padding: 15px 8px;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .player-name {
+      font-size: 13px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .hp {
+      color: var(--green);
+      font-size: 23px;
+      font-weight: 900;
+      margin-top: 8px;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .small {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media(max-width: 420px) {
+      body { padding: 14px; }
+      .panel { padding: 22px 17px; }
+      .header { margin-bottom: 35px; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+
+    <header class="header">
+      <div class="logo">MATH<span>DUEL</span></div>
+      <div class="online">● ONLINE</div>
+    </header>
+
+    <section class="hero">
+      <h1>Математическая дуэль</h1>
+      <p>ЕГЭ · ПРОФИЛЬНАЯ МАТЕМАТИКА</p>
+    </section>
+
+    <!-- ГЛАВНОЕ МЕНЮ -->
+    <section class="panel" id="menu">
+      <h2>Начать сражение</h2>
+
+      <div class="field">
+        <label for="nickname">ТВОЙ ИГРОВОЙ НИК</label>
+        <input
+          id="nickname"
+          maxlength="20"
+          minlength="2"
+          placeholder="Например, MathMaster"
+          autocomplete="off"
+        >
+      </div>
+
+      <button class="btn primary" id="createBtn">
+        СОЗДАТЬ КОМНАТУ
+      </button>
+
+      <div class="separator">ИЛИ ПРИСОЕДИНИТЬСЯ</div>
+
+      <div class="field">
+        <label for="roomCode">КОД КОМНАТЫ</label>
+        <input
+          id="roomCode"
+          maxlength="6"
+          placeholder="XXXXXX"
+          autocomplete="off"
+          style="text-align:center;letter-spacing:5px;text-transform:uppercase"
+        >
+      </div>
+
+      <button class="btn secondary" id="joinBtn">
+        ПРИСОЕДИНИТЬСЯ
+      </button>
+
+      <div id="message" class="message hidden"></div>
+    </section>
+
+    <!-- КОМНАТА ОЖИДАНИЯ -->
+    <section class="panel hidden" id="lobby">
+      <h2 id="lobbyTitle">Игровая комната</h2>
+
+      <div class="status">КОД ДЛЯ ПРИГЛАШЕНИЯ СОПЕРНИКА</div>
+      <div class="room-code" id="displayCode">------</div>
+
+      <button class="btn secondary" id="copyBtn">
+        СКОПИРОВАТЬ КОД
+      </button>
+
+      <div class="players">
+        <div class="player">
+          <div class="player-name" id="playerOne">Игрок 1</div>
+          <div class="hp" id="hpOne">5000 HP</div>
+        </div>
+
+        <div class="player">
+          <div class="player-name" id="playerTwo">Ожидание...</div>
+          <div class="hp" id="hpTwo">5000 HP</div>
+        </div>
+      </div>
+
+      <div class="status" id="roomStatus">
+        Ожидаем подключения соперника...
+      </div>
+
+      <div id="lobbyMessage" class="message hidden"></div>
+
+      <div class="small">
+        Поделись кодом с другом, чтобы начать игру.
+      </div>
+
+      <button class="btn secondary" id="leaveBtn" style="margin-top:20px">
+        ВЕРНУТЬСЯ В МЕНЮ
+      </button>
+    </section>
+
+    <div class="footer">
+      5000 HP · 1 VS 1 · ДО ПОБЕДЫ
+    </div>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // SUPABASE CONFIGURATION
+    // Заполним после получения ключей
+    // ==========================================
+
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+    let db = null;
+    let currentRoom = null;
+    let currentChannel = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    const menu = $("menu");
+    const lobby = $("lobby");
+
+    function showMessage(text, error = false) {
+      const box = $("message");
+      box.textContent = text;
+      box.className = "message" + (error ? " error" : "");
+    }
+
+    function showLobbyMessage(text) {
+      const box = $("lobbyMessage");
+      box.textContent = text;
+      box.classList.remove("hidden");
+    }
+
+    function hideMessages() {
+      $("message").classList.add("hidden");
+      $("lobbyMessage").classList.add("hidden");
+    }
+
+    function setLoading(loading) {
+      $("createBtn").disabled = loading;
+      $("joinBtn").disabled = loading;
+
+      $("createBtn").textContent = loading
+        ? "ПОДОЖДИТЕ..."
+        : "СОЗДАТЬ КОМНАТУ";
+
+      $("joinBtn").textContent = loading
+        ? "ПОДОЖДИТЕ..."
+        : "ПРИСОЕДИНИТЬСЯ";
+    }
+
+    function getNickname() {
+      return $("nickname").value.trim();
+    }
+
+    function validateNickname() {
+      const name = getNickname();
+
+      if (name.length < 2 || name.length > 20) {
+        showMessage("Ник должен содержать от 2 до 20 символов.", true);
+        return false;
+      }
+
+      return true;
+    }
+
+    function initialize() {
+      if (
+        !window.supabase ||
+        SUPABASE_URL === "YOUR_SUPABASE_URL" ||
+        SUPABASE_KEY === "YOUR_SUPABASE_PUBLISHABLE_KEY"
+      ) {
+        showMessage(
+          "Сайт создан! Для подключения онлайн-игры нужно настроить Supabase.",
+          true
+        );
+        return false;
+      }
+
+      db = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+      );
+
+      return true;
+    }
+
+    async function ensureSession() {
+      const { data, error } = await db.auth.getSession();
+
+      if (error) throw error;
+
+      if (data.session) return data.session;
+
+      const { data: authData, error: authError } =
+        await db.auth.signInAnonymously();
+
+      if (authError) throw authError;
+
+      return authData.session;
+    }
+
+    async function createRoom() {
+      if (!validateNickname()) return;
+      if (!initialize()) return;
+
+      setLoading(true);
+      hideMessages();
+
+      try {
+        await ensureSession();
+
+        const { data, error } = await db.functions.invoke(
+          "create-room",
+          { body: { nickname: getNickname() } }
+        );
+
+        if (error) throw error;
+        if (!data?.success) {
+          throw new Error(data?.error || "Не удалось создать комнату");
+        }
+
+        currentRoom = data.room_id;
+
+        await openLobby(data.room_code);
+
+      } catch (error) {
+        console.error(error);
+        showMessage(
+          error.message || "Ошибка создания комнаты",
+          true
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function joinRoom() {
+      if (!validateNickname()) return;
+      if (!initialize()) return;
+
+      const roomCode = $("roomCode").value.trim().toUpperCase();
+
+      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(roomCode)) {
+        showMessage("Введите правильный шестизначный код комнаты.", true);
+        return;
+      }
+
+      setLoading(true);
+      hideMessages();
+
+      try {
+        await ensureSession();
+
+        const { data, error } = await db.functions.invoke(
+          "join-room",
+          {
+            body: {
+              room_code: roomCode,
+              nickname: getNickname()
+            }
+          }
+        );
+
+        if (error) throw error;
+        if (!data?.success) {
+          throw new Error(data?.error || "Не удалось войти в комнату");
+        }
+
+        currentRoom = data.room_id;
+
+        await openLobby(data.room_code);
+
+      } catch (error) {
+        console.error(error);
+        showMessage(
+          error.message || "Ошибка подключения к комнате",
+          true
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function openLobby(roomCode) {
+      menu.classList.add("hidden");
+      lobby.classList.remove("hidden");
+
+      $("displayCode").textContent = roomCode;
+      $("roomStatus").textContent = "Подключаемся к комнате...";
+
+      await refreshRoom();
+
+      if (currentChannel) {
+        await db.removeChannel(currentChannel);
+      }
+
+      currentChannel = db.channel("room-" + currentRoom)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "players",
+            filter: "room_id=eq." + currentRoom
+          },
+          () => refreshRoom()
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "rooms",
+            filter: "id=eq." + currentRoom
+          },
+          () => refreshRoom()
+        )
+        .subscribe();
+    }
+
+    async function refreshRoom() {
+      if (!db || !currentRoom) return;
+
+      try {
+        const { data: room, error: roomError } = await db
+          .from("rooms")
+          .select("id, code, status")
+          .eq("id", currentRoom)
+          .single();
+
+        if (roomError) throw roomError;
+
+        const { data: players, error: playersError } = await db
+          .from("players")
+          .select("nickname, seat, hp")
+          .eq("room_id", currentRoom)
+          .order("seat");
+
+        if (playersError) throw playersError;
+
+        const first = players.find(p => p.seat === 1);
+        const second = players.find(p => p.seat === 2);
+
+        $("playerOne").textContent = first?.nickname || "Игрок 1";
+        $("playerTwo").textContent = second?.nickname || "Ожидание...";
+
+        $("hpOne").textContent = (first?.hp ?? 5000) + " HP";
+        $("hpTwo").textContent = second ? second.hp + " HP" : "—";
+
+        $("roomStatus").textContent =
+          room.status === "active"
+            ? "Соперник подключился! Комната готова."
+            : room.status === "finished"
+              ? "Матч завершён."
+              : "Ожидаем подключения соперника...";
+
+        $("lobbyTitle").textContent =
+          room.status === "active"
+            ? "Оба игрока на месте"
+            : "Игровая комната";
+
+      } catch (error) {
+        console.error("Room update:", error);
+        showLobbyMessage("Не удалось обновить данные комнаты.");
+      }
+    }
+
+    $("createBtn").addEventListener("click", createRoom);
+    $("joinBtn").addEventListener("click", joinRoom);
+
+    $("roomCode").addEventListener("input", (event) => {
+      event.target.value = event.target.value
+        .toUpperCase()
+        .replace(/[^A-HJ-NP-Z2-9]/g, "")
+        .slice(0, 6);
+    });
+
+    $("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(
+          $("displayCode").textContent
+        );
+        $("copyBtn").textContent = "СКОПИРОВАНО!";
+      } catch {
+        showLobbyMessage("Не удалось скопировать код.");
+      }
+    });
+
+    $("leaveBtn").addEventListener("click", async () => {
+      if (currentChannel) {
+        await db.removeChannel(currentChannel);
+        currentChannel = null;
+      }
+
+      currentRoom = null;
+
+      lobby.classList.add("hidden");
+      menu.classList.remove("hidden");
+
+      $("copyBtn").textContent = "СКОПИРОВАТЬ КОД";
+      hideMessages();
+    });
+  </script>
+</body>
+</html>
