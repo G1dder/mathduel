@@ -1241,12 +1241,13 @@
     } catch (error) {
       console.error("submit-answer:", error);
       if (isTimeout && /Answer is required/i.test(errorText(error))) {
-        setTimeout(() => {
-          answerBusy = false;
-          submitAnswer(true);
-        }, 700);
-        return;
-      }
+  $("answerMessage").textContent =
+    "Время истекло. Не удалось отправить тайм-аут. Попробуйте обновить страницу.";
+  $("answerMessage").className = "message error";
+  $("answerMessage").classList.remove("hidden");
+  $("answerBtn").textContent = "ОШИБКА ОТПРАВКИ";
+  return;
+}
       $("answerMessage").textContent = errorText(error);
       $("answerMessage").className = "message error";
       $("answerMessage").classList.remove("hidden");
