@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b1020">
   <title>MathDuel — Математическая дуэль</title>
 
-  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=Cqolk6Id5QaZjkrc9rHbHiBU2c1MDdVn9enk65AthlIUg8z0QTUM2q5xUv7S93b4NZqZVPZjeQ3MjPPZFrNsW50fzO22mtS8lrNkeGoClLLA08CcHTK1NcAK36ow-xbtM6Wu1iOQLyE-GSFBAVHpTZB4E0Byy3U7nFLuuDKODknTOde5APtnYfCdXtv3RgXRcqlXSr3QbV3mR21VFExaje2wGVszMA8VlAJ4XyfLPvEc3CzjjTG9eyMHF0PNpfYjlbzi3fcbQtiuJAIxgX7AmRR_n6hzgxJjrFYKC3N9MjVkw6TqKRVTaXtlanqHlNmiklnWmfFEvlpd_tLjm4QdZA" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=_ym9itL325aR4uFhEgwtOm_MidRwS5qlYzKwPMsDFGn0xTwBsxy_Dp8Vth37CuMLFvdqfOAiPZTbPDW4VOzImV1w6sWIiKNJrTHYjLiA4vJSf24qqL9ooqcHp2RBTkXJdbcKJb-lZoSMzwcMxIcx3XgkaCEluHyJ_IR6-A6fq9yGoaJzLRUfQQdC7ShKvjXJKJXhUE9FCm1Lu0BSSxFrVgJTGJ3O5PuM5z4yEYoftgMUG5MGsAIY3WlELEOUCXSxXRJQV0sw44rrzSa3Kb_jnZFTk3J0ijhrEhXdDrHS9xXeK1TBWyW8OWpHqw_6FJjw-ZyyxYYKtNt-WlkYYTVOXA" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -942,7 +942,8 @@
       const data = await invokeFunction("submit-answer", {
         room_id: currentRoom,
         round_id: currentRoundId,
-        answer: submittedAnswer
+        answer: submittedAnswer,
+        timeout: submittedAnswer === ""
       });
       if (data.result && !data.waiting_for_opponent) showRoundResult(data.result);
     } catch (error) {
@@ -1218,7 +1219,8 @@
       const data = await invokeFunction("submit-answer", {
         room_id: currentRoom,
         round_id: currentRoundId,
-        answer: rawAnswer
+        answer: rawAnswer,
+        timeout: isTimeout
       });
 
       submittedAnswer = rawAnswer;
@@ -1240,19 +1242,19 @@
       await refreshRoom();
     } catch (error) {
       console.error("submit-answer:", error);
-      if (isTimeout && /Answer is required/i.test(errorText(error))) {
-  $("answerMessage").textContent =
-    "Время истекло. Не удалось отправить тайм-аут. Попробуйте обновить страницу.";
-  $("answerMessage").className = "message error";
-  $("answerMessage").classList.remove("hidden");
-  $("answerBtn").textContent = "ОШИБКА ОТПРАВКИ";
-  return;
-}
-      $("answerMessage").textContent = errorText(error);
+      $("answerMessage").textContent = isTimeout
+        ? "Не удалось зафиксировать тайм-аут: " + errorText(error)
+        : errorText(error);
       $("answerMessage").className = "message error";
       $("answerMessage").classList.remove("hidden");
-      $("answerInput").disabled = false;
-      $("answerBtn").disabled = false;
+      if (!isTimeout) {
+        $("answerInput").disabled = false;
+        $("answerBtn").disabled = false;
+      } else {
+        $("answerInput").disabled = true;
+        $("answerBtn").disabled = true;
+        $("answerBtn").textContent = "ОШИБКА ОТПРАВКИ";
+      }
     } finally {
       answerBusy = false;
       if (submittedAnswer === null) $("answerBtn").textContent = "ОТВЕТИТЬ";
