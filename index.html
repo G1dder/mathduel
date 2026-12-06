@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b1020">
   <title>MathDuel — Математическая дуэль</title>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=FnpnE9AGbTVOgiVPVetm9ANlmxkF0bIoI3Kqm7pFdYYw5vCgV9vKUXtM-sUrHXiKEDUJwbSJ6b1W3iz3J7b7pBg8gcSmxy1yNE_e4dqJPXJRiF-CF_NRRUl0EXaHTWBXJqMGYJTp6CEChE0yDDsGpuLUabToSase3vGG7Jg5O7ynxRKsTTL1_6Gh5syfHGs2n7TiOfRhEQMFJMR5emt1jLTSJs-UDi_2iAR6rDeFZLS35SW3VHOm35Wv6JSup8biWsx0mArDENRvZbSLfs2qFXGwc1PsZap1Nemt9YPWa8ry-2O9rDFzWgoeDMVCJ_692TeKxNH4HHSUJE-Cau66ew" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -272,6 +272,13 @@
 
     #roundTopic { display:block; margin-top:4px; }
 
+    .timer { margin:18px 0; padding:13px; border:1px solid #344665; border-radius:12px; background:#0c1425; text-align:center; font-size:25px; font-weight:900; font-variant-numeric:tabular-nums; color:#70a8ff; }
+    .timer.warning { color:#fa6475; border-color:#8b3544; }
+    .result-card { margin:18px 0; padding:18px; border:1px solid #3b5275; border-radius:14px; background:linear-gradient(145deg,#1a2b48,#101a2d); text-align:center; line-height:1.6; }
+    .result-title { font-size:20px; font-weight:900; margin-bottom:10px; }
+    .result-score { font-size:14px; color:#dce8ff; }
+    .result-detail { color:#a9bad5; font-size:13px; margin-top:8px; }
+
     @media(max-width:420px) {
       body { padding:14px; }
       .panel { padding:22px 17px; }
@@ -360,6 +367,9 @@
         <span id="roundNumber">Раунд 1</span>
         <span id="roundTopic"></span>
       </div>
+
+      <div id="roundTimer" class="timer">05:00</div>
+      <div id="roundResult" class="result-card hidden" aria-live="polite"></div>
 
       <div id="questionText">
         Ожидаем задание...
@@ -456,6 +466,13 @@
   let refreshTimer = null;
 
   let answerBusy = false;
+  let roundStartedAt = null;
+  let countdownInterval = null;
+  let resultPollInterval = null;
+  let nextRoundTimeout = null;
+  let submittedAnswer = null;
+  let resultShownRoundId = null;
+  let timeoutSubmissionStarted = false;
 
   // =====================================
   // MESSAGES
@@ -704,6 +721,7 @@
   async function openLobby(roomCode) {
 
     stopRoomWatchers();
+    stopRoundTimers();
 
     currentRoundId = null;
     roundRequestInProgress = false;
@@ -822,6 +840,123 @@
   }
 
   // =====================================
+  // TIMER AND ROUND RESULTS
+  // =====================================
+
+  function stopRoundTimers() {
+    if (countdownInterval) clearInterval(countdownInterval);
+    if (resultPollInterval) clearInterval(resultPollInterval);
+    if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
+    countdownInterval = null;
+    resultPollInterval = null;
+    nextRoundTimeout = null;
+  }
+
+  function formatTime(seconds) {
+    const safe = Math.max(0, seconds);
+    return String(Math.floor(safe / 60)).padStart(2, "0") + ":" +
+      String(safe % 60).padStart(2, "0");
+  }
+
+  function startRoundTimer() {
+    if (countdownInterval) clearInterval(countdownInterval);
+
+    const update = () => {
+      const elapsed = roundStartedAt
+        ? (Date.now() - new Date(roundStartedAt).getTime()) / 1000
+        : 0;
+      const remaining = Math.max(0, Math.ceil(300 - elapsed));
+      $("roundTimer").textContent = formatTime(remaining);
+      $("roundTimer").classList.toggle("warning", remaining <= 30);
+
+      if (remaining <= 0) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+        if (submittedAnswer === null && !answerBusy && !timeoutSubmissionStarted) {
+          timeoutSubmissionStarted = true;
+          submitAnswer(true);
+        }
+      }
+    };
+
+    update();
+    countdownInterval = setInterval(update, 250);
+  }
+
+  function showRoundResult(result) {
+    if (!result || !currentRoundId || resultShownRoundId === currentRoundId) return;
+
+    resultShownRoundId = currentRoundId;
+    stopRoundTimers();
+    $("answerInput").disabled = true;
+    $("answerBtn").disabled = true;
+    $("roundResult").classList.remove("hidden");
+
+    const isRegen = result.round_type === "regeneration";
+    const title = result.match_finished
+      ? (result.match_winner_id ? "🏆 Матч завершён!" : "Матч завершён вничью")
+      : (result.winner_id ? "Раунд завершён!" : "Ничья по очкам!");
+    const effect = result.difference > 0 && result.winner_id
+      ? (isRegen
+          ? "Восстановление: +" + result.difference + " HP победителю."
+          : "Урон: " + result.difference + " HP проигравшему.")
+      : "HP не изменились.";
+
+    $("roundResult").innerHTML =
+      "<div class='result-title'>" + title + "</div>" +
+      "<div class='result-score'>" + result.player1_score + " : " +
+      result.player2_score + " очков</div>" +
+      "<div class='result-detail'>" + effect + "</div>" +
+      "<div class='result-detail'>HP: " + result.player1_hp +
+      " : " + result.player2_hp + "</div>";
+
+    $("answerMessage").textContent = result.match_finished
+      ? "Игра окончена."
+      : "Следующий раунд начнётся автоматически.";
+    $("answerMessage").className = "message";
+    $("answerMessage").classList.remove("hidden");
+
+    if (result.match_finished) {
+      $("roomStatus").textContent = "Матч завершён.";
+      $("lobbyTitle").textContent = "Матч завершён";
+      return;
+    }
+
+    $("roomStatus").textContent = "Раунд завершён. Готовимся к следующему...";
+    nextRoundTimeout = setTimeout(async () => {
+      currentRoundId = null;
+      submittedAnswer = null;
+      resultShownRoundId = null;
+      timeoutSubmissionStarted = false;
+      $("roundResult").classList.add("hidden");
+      $("answerInput").disabled = false;
+      $("answerInput").value = "";
+      $("roundPanel").classList.add("hidden");
+      await refreshRoom();
+    }, 5000);
+  }
+
+  async function checkRoundResult() {
+    if (!currentRoom || !currentRoundId || submittedAnswer === null) return;
+    try {
+      const data = await invokeFunction("submit-answer", {
+        room_id: currentRoom,
+        round_id: currentRoundId,
+        answer: submittedAnswer
+      });
+      if (data.result && !data.waiting_for_opponent) showRoundResult(data.result);
+    } catch (error) {
+      console.warn("Проверка результата:", errorText(error));
+    }
+  }
+
+  function startResultPolling() {
+    if (resultPollInterval) clearInterval(resultPollInterval);
+    checkRoundResult();
+    resultPollInterval = setInterval(checkRoundResult, 2000);
+  }
+
+  // =====================================
   // DISPLAY QUESTION
   // =====================================
 
@@ -875,7 +1010,63 @@
     );
   }
 
-  // =====================================
+  async function displayRound(data) {
+    if (!data || !data.question || !data.round_id) {
+      throw new Error("Сервер вернул неполные данные раунда.");
+    }
+
+    if (currentRoundId !== data.round_id) {
+      stopRoundTimers();
+      currentRoundId = data.round_id;
+      submittedAnswer = null;
+      resultShownRoundId = null;
+      timeoutSubmissionStarted = false;
+    }
+
+    $("roundNumber").textContent = "Раунд " + data.round_number;
+    $("roundTopic").textContent =
+      data.round_type === "regeneration"
+        ? " · ВОССТАНОВИТЕЛЬНЫЙ РАУНД"
+        : (data.question.topic || "");
+    $("questionText").textContent =
+      data.question.question_text || "Текст задания отсутствует.";
+
+    if (data.question.image_url) {
+      $("roundImage").src = data.question.image_url;
+      $("roundImageWrap").classList.remove("hidden");
+    } else {
+      $("roundImage").removeAttribute("src");
+      $("roundImageWrap").classList.add("hidden");
+    }
+
+    $("answerInput").value = "";
+    $("answerInput").disabled = false;
+    $("answerBtn").disabled = false;
+    $("answerBtn").textContent = "ОТВЕТИТЬ";
+    $("answerMessage").classList.add("hidden");
+    $("roundResult").classList.add("hidden");
+    $("roundPanel").classList.remove("hidden");
+
+    const { data: roundInfo, error: roundInfoError } = await db
+      .from("rounds")
+      .select("started_at, status, result")
+      .eq("id", data.round_id)
+      .single();
+
+    if (roundInfoError) throw roundInfoError;
+
+    roundStartedAt = roundInfo.started_at;
+    $("roomStatus").textContent = "Раунд загружен. Удачи!";
+
+    if (roundInfo.status === "finished" && roundInfo.result) {
+      showRoundResult(roundInfo.result);
+    } else {
+      startRoundTimer();
+    }
+
+    console.log("Текущий раунд:", data.round_id, "Игрок:", getNickname());
+  }
+
   // LOAD CURRENT ROUND
   // =====================================
 
@@ -907,7 +1098,7 @@
         }
       );
 
-      displayRound(data);
+      await displayRound(data);
 
     } catch (error) {
 
@@ -1006,7 +1197,7 @@
           await loadCurrentRound();
         }
 
-        if (currentRoundId) {
+        if (currentRoundId && resultShownRoundId !== currentRoundId) {
 
           $("roomStatus").textContent =
             "Раунд загружен. Удачи!";
@@ -1055,94 +1246,69 @@
   // SUBMIT ANSWER
   // =====================================
 
-  async function submitAnswer() {
+  async function submitAnswer(isTimeout = false) {
+    if (answerBusy || submittedAnswer !== null || !currentRoom || !currentRoundId) return;
 
-    if (
-      answerBusy ||
-      !currentRoom ||
-      !currentRoundId
-    ) {
-      return;
-    }
+    const rawAnswer = isTimeout ? "" : $("answerInput").value.trim();
 
-    const rawAnswer = $("answerInput").value.trim();
-
-    if (!rawAnswer) {
-
-      $("answerMessage").textContent =
-        "Сначала введи числовой ответ.";
-
-      $("answerMessage").className =
-        "message error";
-
+    if (!isTimeout && !rawAnswer) {
+      $("answerMessage").textContent = "Сначала введи числовой ответ.";
+      $("answerMessage").className = "message error";
       $("answerMessage").classList.remove("hidden");
-
       return;
     }
 
     if (!initialize()) return;
 
     answerBusy = true;
-
     $("answerBtn").disabled = true;
-
-    $("answerBtn").textContent = "ПРОВЕРЯЕМ...";
+    $("answerInput").disabled = true;
+    $("answerBtn").textContent = isTimeout ? "ВРЕМЯ ВЫШЛО..." : "ПРОВЕРЯЕМ...";
 
     try {
+      const data = await invokeFunction("submit-answer", {
+        room_id: currentRoom,
+        round_id: currentRoundId,
+        answer: rawAnswer
+      });
 
-      // Правильный ответ остаётся на сервере.
-
-      const data = await invokeFunction(
-        "submit-answer",
-        {
-          room_id: currentRoom,
-          round_id: currentRoundId,
-          answer: rawAnswer
-        }
-      );
-
-      $("answerMessage").textContent =
-        data.message ||
-        (data.correct ? "Верно!" : "Ответ принят.");
-
+      submittedAnswer = rawAnswer;
+      $("answerMessage").textContent = isTimeout
+        ? "Время вышло. Ожидаем соперника..."
+        : "Ответ принят! Ожидаем соперника...";
       $("answerMessage").className = "message";
-
       $("answerMessage").classList.remove("hidden");
+      stopRoundTimers();
 
-      if (data.round_finished) {
-
-        currentRoundId = null;
-
-        $("roundPanel").classList.add("hidden");
-
+      if (data.result && !data.waiting_for_opponent) {
+        showRoundResult(data.result);
+      } else {
+        $("answerBtn").textContent = "ОТВЕТ ПРИНЯТ";
+        $("roomStatus").textContent = "Ждём ответ соперника...";
+        startResultPolling();
       }
 
       await refreshRoom();
-
     } catch (error) {
-
       console.error("submit-answer:", error);
-
-      $("answerMessage").textContent =
-        errorText(error);
-
-      $("answerMessage").className =
-        "message error";
-
+      if (isTimeout && /Answer is required/i.test(errorText(error))) {
+        setTimeout(() => {
+          answerBusy = false;
+          submitAnswer(true);
+        }, 700);
+        return;
+      }
+      $("answerMessage").textContent = errorText(error);
+      $("answerMessage").className = "message error";
       $("answerMessage").classList.remove("hidden");
-
+      $("answerInput").disabled = false;
+      $("answerBtn").disabled = false;
     } finally {
-
       answerBusy = false;
-
-      $("answerBtn").textContent = "ОТВЕТИТЬ";
-
-      $("answerBtn").disabled = !currentRoundId;
-
+      if (submittedAnswer === null) $("answerBtn").textContent = "ОТВЕТИТЬ";
     }
   }
 
-  // =====================================
   // EVENT LISTENERS
   // =====================================
 
@@ -1225,6 +1391,7 @@
     () => {
 
       stopRoomWatchers();
+      stopRoundTimers();
 
       currentRoom = null;
       currentRoundId = null;
