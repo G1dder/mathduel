@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b1020">
   <title>MathDuel — Математическая дуэль</title>
 
-  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=azAdbgJaKOTtoI9gsUngzwZ0fMDNw-i_cRpb7UPX74_VAwnvpuDaR4-J1KluEsaubG2jO_XtoRHAjcHOP56ljfETMU7C6ryNgRCKL_1Mcyx4GARyfKVTeaZAbO3dzBbYohuBcYZ-3O6BZu5qafOSmf3r5jQzbX7cYeMaam53wmOEXn27eHTc6pk9MEDZs-CuLw8tUTsRPCvDN1rzkcS726Axld76etZ8HMWxI_6F7jWo1r0MKBTA9depukxN7iO35rgeRLZNuLU7I3ADv8ZyVg" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=C-pTu57hsUUdil8U6JIkjZDjkHo-ixrWgRKhH_9fF2FiVJJBDuRKNMfrRi4S0PRZj5jDI3g3cuBdvDSP0-mJJCBd9fCW91usrmJ2zA5y94HSxWw2o9IGho0ArG4n3J1KPuuL2geIvfqgfTxnbcm82FGAy8kz6kF7rptRpPO8sldPKFwEV-gEwaCAdoIYkOl5MpOT_yhWjARBGa_i8LCh9HchhR4u41RMBCUE1E-SI8mvvru4o5D1ilEIyYcZKd4_mTg9ojINBFe9252faiRO84lmkprAl44QXzAMlBmDza6Tdl8OU5XJsTvGSBoPd4-wY76527rrQ4WCmkyC2wkHtw" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -279,6 +279,74 @@
     .result-score { font-size:14px; color:#dce8ff; }
     .result-detail { color:#a9bad5; font-size:13px; margin-top:8px; }
 
+    /* Анимации итогов раунда */
+    .result-card.result-enter {
+      animation: resultReveal .65s cubic-bezier(.2,.85,.25,1) both;
+      transform-origin: center top;
+    }
+    @keyframes resultReveal {
+      0% { opacity:0; transform:translateY(22px) scale(.96); filter:blur(5px); }
+      65% { opacity:1; transform:translateY(-3px) scale(1.015); filter:blur(0); }
+      100% { opacity:1; transform:translateY(0) scale(1); }
+    }
+    .result-title { animation: titleReveal .55s .2s both; }
+    @keyframes titleReveal {
+      from { opacity:0; transform:translateY(12px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+    .result-score {
+      display:inline-block;
+      padding:7px 14px;
+      margin-top:5px;
+      border-radius:10px;
+      background:rgba(91,133,230,.16);
+      animation: scorePop .55s .45s cubic-bezier(.2,.9,.25,1.3) both;
+    }
+    @keyframes scorePop {
+      0% { opacity:0; transform:scale(.65); }
+      75% { opacity:1; transform:scale(1.08); }
+      100% { opacity:1; transform:scale(1); }
+    }
+    .result-detail { animation: detailSlide .45s .7s both; }
+    .result-detail:nth-last-child(1) { animation-delay:.9s; }
+    @keyframes detailSlide {
+      from { opacity:0; transform:translateX(-12px); }
+      to { opacity:1; transform:translateX(0); }
+    }
+    .result-countdown {
+      margin-top:15px;
+      color:#91b5ff;
+      font-size:13px;
+      font-weight:800;
+      font-variant-numeric:tabular-nums;
+    }
+    .result-progress {
+      height:5px;
+      overflow:hidden;
+      margin-top:9px;
+      border-radius:99px;
+      background:#0b1323;
+    }
+    .result-progress > span {
+      display:block;
+      width:100%;
+      height:100%;
+      border-radius:99px;
+      background:linear-gradient(90deg,#4d7df0,#78a8ff);
+      transform-origin:left center;
+      animation: resultProgress 20s linear forwards;
+    }
+    @keyframes resultProgress { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+    .timer.warning { animation: timerPulse 1s ease-in-out infinite; }
+    @keyframes timerPulse { 50% { opacity:.65; } }
+
+    @media(prefers-reduced-motion:reduce) {
+      .result-card, .result-card *, .timer.warning, .result-progress > span {
+        animation:none !important;
+        transition:none !important;
+      }
+    }
+
     @media(max-width:420px) {
       body { padding:14px; }
       .panel { padding:22px 17px; }
@@ -470,6 +538,7 @@
   let countdownInterval = null;
   let resultPollInterval = null;
   let nextRoundTimeout = null;
+  let resultCountdownInterval = null;
   let submittedAnswer = null;
   let resultShownRoundId = null;
   let timeoutSubmissionStarted = false;
@@ -847,9 +916,11 @@
     if (countdownInterval) clearInterval(countdownInterval);
     if (resultPollInterval) clearInterval(resultPollInterval);
     if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
+    if (resultCountdownInterval) clearInterval(resultCountdownInterval);
     countdownInterval = null;
     resultPollInterval = null;
     nextRoundTimeout = null;
+    resultCountdownInterval = null;
   }
 
   function formatTime(seconds) {
@@ -891,6 +962,9 @@
     $("answerInput").disabled = true;
     $("answerBtn").disabled = true;
     $("roundResult").classList.remove("hidden");
+    $("roundResult").classList.remove("result-enter");
+    void $("roundResult").offsetWidth;
+    $("roundResult").classList.add("result-enter");
 
     const isRegen = result.round_type === "regeneration";
     const title = result.match_finished
@@ -898,8 +972,8 @@
       : (result.winner_id ? "Раунд завершён!" : "Ничья по очкам!");
     const effect = result.difference > 0 && result.winner_id
       ? (isRegen
-          ? "Восстановление: +" + result.difference + " HP победителю."
-          : "Урон: " + result.difference + " HP проигравшему.")
+          ? "💚 Восстановление: +" + result.difference + " HP победителю."
+          : "⚔️ Урон: " + result.difference + " HP проигравшему.")
       : "HP не изменились.";
 
     $("roundResult").innerHTML =
@@ -907,12 +981,12 @@
       "<div class='result-score'>" + result.player1_score + " : " +
       result.player2_score + " очков</div>" +
       "<div class='result-detail'>" + effect + "</div>" +
-      "<div class='result-detail'>HP: " + result.player1_hp +
+      "<div class='result-detail'>❤️ HP: " + result.player1_hp +
       " : " + result.player2_hp + "</div>";
 
     $("answerMessage").textContent = result.match_finished
       ? "Игра окончена."
-      : "Следующий раунд начнётся автоматически.";
+      : "Итоги раунда. Следующий раунд начнётся через 20 секунд.";
     $("answerMessage").className = "message";
     $("answerMessage").classList.remove("hidden");
 
@@ -922,18 +996,41 @@
       return;
     }
 
-    $("roomStatus").textContent = "Раунд завершён. Готовимся к следующему...";
+    $("roundResult").insertAdjacentHTML(
+      "beforeend",
+      "<div class='result-countdown' id='resultCountdown'>Следующий раунд через 20 секунд</div>" +
+      "<div class='result-progress'><span></span></div>"
+    );
+
+    $("roomStatus").textContent = "Раунд завершён. Посмотрите результаты!";
+
+    let secondsLeft = 20;
+    resultCountdownInterval = setInterval(() => {
+      secondsLeft -= 1;
+      const counter = $("resultCountdown");
+      if (counter) {
+        counter.textContent = secondsLeft > 0
+          ? "Следующий раунд через " + secondsLeft + " сек."
+          : "Загружаем следующий раунд...";
+      }
+      if (secondsLeft <= 0) {
+        clearInterval(resultCountdownInterval);
+        resultCountdownInterval = null;
+      }
+    }, 1000);
+
     nextRoundTimeout = setTimeout(async () => {
       currentRoundId = null;
       submittedAnswer = null;
       resultShownRoundId = null;
       timeoutSubmissionStarted = false;
       $("roundResult").classList.add("hidden");
+      $("roundResult").classList.remove("result-enter");
       $("answerInput").disabled = false;
       $("answerInput").value = "";
       $("roundPanel").classList.add("hidden");
       await refreshRoom();
-    }, 5000);
+    }, 20000);
   }
 
   async function checkRoundResult() {
