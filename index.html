@@ -396,7 +396,8 @@
     let db = null;
     let currentRoom = null;
     let currentChannel = null;
-
+    let roundRequestInProgress = false;
+    let currentRoundId = null;
     const $ = (id) => document.getElementById(id);
 
     const menu = $("menu");
@@ -566,6 +567,9 @@
     }
 
     async function openLobby(roomCode) {
+      roundRequestInProgress = false;
+currentRoundId = null;
+$("roundPanel").classList.add("hidden");
       menu.classList.add("hidden");
       lobby.classList.remove("hidden");
 
@@ -601,6 +605,69 @@
         )
         .subscribe();
     }
+    
+async function loadCurrentRound() {
+  if (!db || !currentRoom) return;
+  if (roundRequestInProgress || currentRoundId) return;
+
+  roundRequestInProgress = true;
+
+  try {
+    const { data, error } = await db.functions.invoke(
+      "start-round",
+      {
+        body: {
+          room_id: currentRoom
+        }
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data || !data.success || !data.question) {
+      throw new Error(
+        data?.error || "Не удалось загрузить задание"
+      );
+    }
+
+    currentRoundId = data.round_id;
+
+    $("roundNumber").textContent =
+      "Раунд " + data.round_number;
+
+    $("roundTopic").textContent =
+      data.question.topic || "";
+
+    $("questionText").textContent =
+      data.question.question_text || "";
+
+    const imageWrap = $("roundImageWrap");
+    const roundImage = $("roundImage");
+
+    if (data.question.image_url) {
+      roundImage.src = data.question.image_url;
+      imageWrap.classList.remove("hidden");
+    } else {
+      roundImage.removeAttribute("src");
+      imageWrap.classList.add("hidden");
+    }
+
+    $("roundPanel").classList.remove("hidden");
+
+    console.log("Раунд загружен:", data);
+
+  } catch (error) {
+    console.error("Ошибка загрузки раунда:", error);
+
+    showLobbyMessage(
+      error.message || "Не удалось загрузить задание",
+      true
+    );
+
+  } finally {
+    roundRequestInProgress = false;
+  }
+}
 
     async function refreshRoom() {
       if (!db || !currentRoom) return;
@@ -642,6 +709,10 @@
           room.status === "active"
             ? "Оба игрока на месте"
             : "Игровая комната";
+        
+if (room.status === "active" && players.length === 2) {
+  await loadCurrentRound();
+}
 
       } catch (error) {
         console.error("Room update:", error);
@@ -677,7 +748,9 @@
       }
 
       currentRoom = null;
-
+      currentRoundId = null;
+roundRequestInProgress = false;
+$("roundPanel").classList.add("hidden");
       lobby.classList.add("hidden");
       menu.classList.remove("hidden");
 
