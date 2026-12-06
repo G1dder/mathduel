@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b1020">
   <title>MathDuel — Математическая дуэль</title>
 
-  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=_ym9itL325aR4uFhEgwtOm_MidRwS5qlYzKwPMsDFGn0xTwBsxy_Dp8Vth37CuMLFvdqfOAiPZTbPDW4VOzImV1w6sWIiKNJrTHYjLiA4vJSf24qqL9ooqcHp2RBTkXJdbcKJb-lZoSMzwcMxIcx3XgkaCEluHyJ_IR6-A6fq9yGoaJzLRUfQQdC7ShKvjXJKJXhUE9FCm1Lu0BSSxFrVgJTGJ3O5PuM5z4yEYoftgMUG5MGsAIY3WlELEOUCXSxXRJQV0sw44rrzSa3Kb_jnZFTk3J0ijhrEhXdDrHS9xXeK1TBWyW8OWpHqw_6FJjw-ZyyxYYKtNt-WlkYYTVOXA" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=azAdbgJaKOTtoI9gsUngzwZ0fMDNw-i_cRpb7UPX74_VAwnvpuDaR4-J1KluEsaubG2jO_XtoRHAjcHOP56ljfETMU7C6ryNgRCKL_1Mcyx4GARyfKVTeaZAbO3dzBbYohuBcYZ-3O6BZu5qafOSmf3r5jQzbX7cYeMaam53wmOEXn27eHTc6pk9MEDZs-CuLw8tUTsRPCvDN1rzkcS726Axld76etZ8HMWxI_6F7jWo1r0MKBTA9depukxN7iO35rgeRLZNuLU7I3ADv8ZyVg" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -1196,7 +1196,10 @@
   // SUBMIT ANSWER
   // =====================================
 
-  async function submitAnswer(isTimeout = false) {
+  async function submitAnswer(eventOrTimeout = false) {
+    // Click handlers receive a MouseEvent; only literal true means timeout.
+    const isTimeout = eventOrTimeout === true;
+
     if (answerBusy || submittedAnswer !== null || !currentRoom || !currentRoundId) return;
 
     const rawAnswer = isTimeout ? "" : $("answerInput").value.trim();
