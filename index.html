@@ -315,6 +315,42 @@
         СКОПИРОВАТЬ КОД
       </button>
 
+<!-- ИГРОВОЙ РАУНД -->
+<div id="roundPanel" class="panel hidden">
+
+  <div class="status">
+    <span id="roundNumber">Раунд 1</span>
+    <span id="roundTopic"></span>
+  </div>
+
+  <div id="questionText" style="margin:20px 0; font-size:18px; line-height:1.6;">
+    Ожидаем задание...
+  </div>
+
+  <div id="roundImageWrap" class="hidden">
+    <img id="roundImage" alt="Иллюстрация к заданию"
+      style="max-width:100%; border-radius:12px;">
+  </div>
+
+  <div class="field">
+    <label for="answerInput">ТВОЙ ОТВЕТ</label>
+    <input
+      id="answerInput"
+      type="number"
+      step="any"
+      placeholder="Введите число"
+    >
+  </div>
+
+  <button class="btn primary" id="answerBtn" disabled>
+    ОТВЕТИТЬ
+  </button>
+
+  <div id="answerMessage" class="message hidden"></div>
+
+</div>
+<!-- КОНЕЦ ИГРОВОГО РАУНДА -->
+
       <div class="players">
         <div class="player">
           <div class="player-name" id="playerOne">Игрок 1</div>
