@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b1020">
   <title>MathDuel — Математическая дуэль</title>
 
-  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=C-pTu57hsUUdil8U6JIkjZDjkHo-ixrWgRKhH_9fF2FiVJJBDuRKNMfrRi4S0PRZj5jDI3g3cuBdvDSP0-mJJCBd9fCW91usrmJ2zA5y94HSxWw2o9IGho0ArG4n3J1KPuuL2geIvfqgfTxnbcm82FGAy8kz6kF7rptRpPO8sldPKFwEV-gEwaCAdoIYkOl5MpOT_yhWjARBGa_i8LCh9HchhR4u41RMBCUE1E-SI8mvvru4o5D1ilEIyYcZKd4_mTg9ojINBFe9252faiRO84lmkprAl44QXzAMlBmDza6Tdl8OU5XJsTvGSBoPd4-wY76527rrQ4WCmkyC2wkHtw" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=XLBrOlNn78mG54LMSrLsSg4RF4FBgULIHfqMizRV6TtiAN_CrP5rcRx5YmWGaNMI5DU-_MsjohsNEbwS5HgDlKd38tOLhPYmK4OYqXyxa32-up4pkwWL0vzNnMe2x0Rsdq-MnXEBRGoTnhAtbW4bmXbl7NMZGVS1KhxW3fhcRekuT8usj3O-pJfAzAdcnMX_gtHG2fx-R0LhHF-V8SqaF_wpBV6JU5iWjeeIECPZ5pnj7CDAEuXO6c9pZno60bSaMZ-f2w_hf6b89QdemJl4NRKZT3F9G9Vdput78Z_DcOuCSMaLrBFzQRDyL-85X8yRHgIW8W1A5IsnrQ_FQzFY_A" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -271,6 +271,11 @@
     }
 
     #roundTopic { display:block; margin-top:4px; }
+    .header { justify-content:center; margin-bottom:28px; }
+    #inviteBlock { text-align:center; }
+    #inviteBlock.hidden, #lobbyTitle.hidden, #roomStatus.hidden,
+    #lobbyMessage.hidden, #lobbyHint.hidden { display:none !important; }
+
 
     .timer { margin:18px 0; padding:13px; border:1px solid #344665; border-radius:12px; background:#0c1425; text-align:center; font-size:25px; font-weight:900; font-variant-numeric:tabular-nums; color:#70a8ff; }
     .timer.warning { color:#fa6475; border-color:#8b3544; }
@@ -361,13 +366,9 @@
 
   <header class="header">
     <div class="logo">MATH<span>DUEL</span></div>
-    <div class="online">● ONLINE</div>
   </header>
 
-  <section class="hero">
-    <h1>Математическая дуэль</h1>
-    <p>ЕГЭ · ПРОФИЛЬНАЯ МАТЕМАТИКА</p>
-  </section>
+
 
   <!-- ГЛАВНОЕ МЕНЮ -->
 
@@ -417,15 +418,17 @@
 
     <h2 id="lobbyTitle">Игровая комната</h2>
 
-    <div class="status">
-      КОД ДЛЯ ПРИГЛАШЕНИЯ СОПЕРНИКА
+    <div id="inviteBlock">
+      <div class="status">
+        КОД ДЛЯ ПРИГЛАШЕНИЯ СОПЕРНИКА
+      </div>
+
+      <div class="room-code" id="displayCode">------</div>
+
+      <button class="btn secondary" id="copyBtn">
+        СКОПИРОВАТЬ КОД
+      </button>
     </div>
-
-    <div class="room-code" id="displayCode">------</div>
-
-    <button class="btn secondary" id="copyBtn">
-      СКОПИРОВАТЬ КОД
-    </button>
 
     <!-- ИГРОВОЙ РАУНД -->
 
@@ -488,7 +491,7 @@
 
     <div id="lobbyMessage" class="message hidden"></div>
 
-    <div class="small">
+    <div class="small" id="lobbyHint">
       Поделись кодом с другом, чтобы начать игру.
     </div>
 
@@ -498,9 +501,7 @@
 
   </section>
 
-  <div class="footer">
-    5000 HP · 1 VS 1 · ДО ПОБЕДЫ
-  </div>
+
 
 </main>
 
@@ -1234,8 +1235,12 @@
         players.length === 2
       ) {
 
-        $("lobbyTitle").textContent =
-          "Оба игрока на месте";
+        // После начала матча скрываем приглашение и технические статусы.
+        $("inviteBlock").classList.add("hidden");
+        $("lobbyTitle").classList.add("hidden");
+        $("roomStatus").classList.add("hidden");
+        $("lobbyMessage").classList.add("hidden");
+        $("lobbyHint").classList.add("hidden");
 
         // Если задание ещё не загружено,
         // запрашиваем его с сервера.
@@ -1257,6 +1262,10 @@
 
       } else if (room.status === "finished") {
 
+        $("inviteBlock").classList.add("hidden");
+        $("lobbyTitle").classList.add("hidden");
+        $("roomStatus").classList.add("hidden");
+        $("lobbyHint").classList.add("hidden");
         $("lobbyTitle").textContent =
           "Матч завершён";
 
@@ -1265,6 +1274,11 @@
 
       } else {
 
+        // Пока соперник не подключился, код комнаты и подсказки видны.
+        $("inviteBlock").classList.remove("hidden");
+        $("lobbyTitle").classList.remove("hidden");
+        $("roomStatus").classList.remove("hidden");
+        $("lobbyHint").classList.remove("hidden");
         $("lobbyTitle").textContent =
           "Игровая комната";
 
