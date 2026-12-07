@@ -8,7 +8,7 @@
   <title>MathDuel — Математическая дуэль</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=N_YTKy2q34thT6lsvUpAEch0PWgIcIsZBtWeCRNqFgCT7N790CWC9CeNbOrJCuSFXRioZY7HVEHgo5ZbuOwwFnDbTNJSE-4XVqrHUgooQ3Nr-WyWeH97BvD-JfSqyB321GPUxYOE_upHMSw22jDU3w2WBcwpCTIydqmrELBe_XIVmgiHHa8CVwU2_rqQocLnoy_2vf0Yox3yJKQGIARnIgwCt8Ics8L52SgV8ybOhZDzVw6Xgr6vtqYg00HDiW8PjPS7lI58_AqfakFQE_NYhZugfe-4tcOjHTYJgpYCovvo-J7WcXC_rfKbotKh-znMza0aOOdFEIOyi5PnCWeY2g" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -359,8 +359,83 @@
     .timer.warning { animation: timerPulse 1s ease-in-out infinite; }
     @keyframes timerPulse { 50% { opacity:.65; } }
 
+    /* Обратный отсчёт перед началом раунда */
+    .start-countdown-overlay {
+      position:fixed;
+      inset:0;
+      z-index:1000;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      background:radial-gradient(circle at center,rgba(31,55,95,.96),rgba(5,10,24,.98) 72%);
+      backdrop-filter:blur(10px);
+      text-align:center;
+      overflow:hidden;
+    }
+    .start-countdown-overlay::before,
+    .start-countdown-overlay::after {
+      content:"";
+      position:absolute;
+      width:min(75vw,420px);
+      aspect-ratio:1;
+      border:1px solid rgba(120,170,255,.22);
+      border-radius:50%;
+      animation:countdownRing 2.4s ease-out infinite;
+    }
+    .start-countdown-overlay::after { animation-delay:1.2s; }
+    @keyframes countdownRing {
+      from { transform:scale(.45); opacity:.8; }
+      to { transform:scale(1.5); opacity:0; }
+    }
+    .start-countdown-content { position:relative; z-index:1; }
+    .start-countdown-kicker {
+      color:#b9c9e8;
+      font-size:12px;
+      font-weight:800;
+      letter-spacing:4px;
+      margin-bottom:22px;
+    }
+    .start-countdown-number {
+      display:block;
+      font-size:clamp(110px,30vw,190px);
+      line-height:1;
+      font-weight:1000;
+      letter-spacing:-8px;
+      text-shadow:0 0 24px currentColor,0 0 70px currentColor;
+      animation:countdownPop .85s cubic-bezier(.16,1,.3,1) both;
+    }
+    .start-countdown-number.number-3 { color:#fbbf24; }
+    .start-countdown-number.number-2 { color:#60a5fa; }
+    .start-countdown-number.number-1 { color:#f472b6; }
+    .start-countdown-number.good-luck {
+      color:#34d399;
+      font-size:clamp(48px,13vw,88px);
+      letter-spacing:-2px;
+    }
+    @keyframes countdownPop {
+      0% { opacity:0; transform:scale(.35) rotate(-9deg); filter:blur(12px); }
+      65% { opacity:1; transform:scale(1.12) rotate(2deg); filter:blur(0); }
+      100% { opacity:1; transform:scale(1) rotate(0); }
+    }
+    .start-countdown-subtitle {
+      margin-top:20px;
+      color:#e7efff;
+      font-size:13px;
+      font-weight:800;
+      letter-spacing:3px;
+    }
+    .start-countdown-overlay.countdown-flash { animation:countdownFlash .28s ease-out; }
+    @keyframes countdownFlash {
+      0% { box-shadow:inset 0 0 0 0 rgba(255,255,255,0); }
+      35% { box-shadow:inset 0 0 100px 35px rgba(255,255,255,.18); }
+      100% { box-shadow:inset 0 0 0 0 rgba(255,255,255,0); }
+    }
+    .start-countdown-overlay.finished { animation:countdownFade .35s ease forwards; }
+    @keyframes countdownFade { to { opacity:0; visibility:hidden; } }
+
     @media(prefers-reduced-motion:reduce) {
-      .result-card, .result-card *, .timer.warning, .result-progress > span {
+      .result-card, .result-card *, .timer.warning, .result-progress > span, .start-countdown-overlay *, .start-countdown-overlay::before, .start-countdown-overlay::after {
         animation:none !important;
         transition:none !important;
       }
@@ -550,6 +625,7 @@
 
   let answerBusy = false;
   let roundStartedAt = null;
+  let startCountdownInterval = null;
   let countdownInterval = null;
   let resultPollInterval = null;
   let nextRoundTimeout = null;
@@ -928,10 +1004,12 @@
   // =====================================
 
   function stopRoundTimers() {
+    if (startCountdownInterval) clearInterval(startCountdownInterval);
     if (countdownInterval) clearInterval(countdownInterval);
     if (resultPollInterval) clearInterval(resultPollInterval);
     if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
     if (resultCountdownInterval) clearInterval(resultCountdownInterval);
+    startCountdownInterval = null;
     countdownInterval = null;
     resultPollInterval = null;
     nextRoundTimeout = null;
@@ -951,9 +1029,18 @@
       const elapsed = roundStartedAt
         ? (Date.now() - new Date(roundStartedAt).getTime()) / 1000
         : 0;
-      const remaining = Math.max(0, Math.ceil(300 - elapsed));
+      const remaining = elapsed < 0
+        ? 300
+        : Math.max(0, Math.ceil(300 - elapsed));
+
       $("roundTimer").textContent = formatTime(remaining);
       $("roundTimer").classList.toggle("warning", remaining <= 30);
+
+      // До общего времени старта серверного раунда отвечать нельзя.
+      if (elapsed >= 0 && submittedAnswer === null && !answerBusy) {
+        $("answerInput").disabled = false;
+        $("answerBtn").disabled = false;
+      }
 
       if (remaining <= 0) {
         clearInterval(countdownInterval);
@@ -967,6 +1054,77 @@
 
     update();
     countdownInterval = setInterval(update, 250);
+  }
+
+  function startPreRoundCountdown(startedAt) {
+    if (startCountdownInterval) clearInterval(startCountdownInterval);
+
+    const startTime = new Date(startedAt).getTime();
+    if (!Number.isFinite(startTime)) return;
+
+    const overlay = document.createElement("div");
+    overlay.className = "start-countdown-overlay";
+    overlay.setAttribute("role", "status");
+    overlay.setAttribute("aria-live", "assertive");
+    overlay.innerHTML =
+      "<div class='start-countdown-content'>" +
+        "<div class='start-countdown-kicker'>MATHDUEL · ПРИГОТОВЬСЯ</div>" +
+        "<div class='start-countdown-number'>3</div>" +
+        "<div class='start-countdown-subtitle'>ДО НАЧАЛА РАУНДА</div>" +
+      "</div>";
+    document.body.appendChild(overlay);
+
+    const number = overlay.querySelector(".start-countdown-number");
+    const subtitle = overlay.querySelector(".start-countdown-subtitle");
+    let lastPhase = "";
+
+    const update = () => {
+      const remaining = (startTime - Date.now()) / 1000;
+      if (remaining <= 0) {
+        clearInterval(startCountdownInterval);
+        startCountdownInterval = null;
+        overlay.classList.add("finished");
+        setTimeout(() => overlay.remove(), 400);
+        $("answerInput").disabled = false;
+        $("answerBtn").disabled = false;
+        return;
+      }
+
+      let phase;
+      if (remaining > 3) phase = "3";
+      else if (remaining > 2) phase = "2";
+      else if (remaining > 1) phase = "1";
+      else phase = "luck";
+
+      if (phase !== lastPhase) {
+        lastPhase = phase;
+        overlay.classList.remove("countdown-flash");
+        void overlay.offsetWidth;
+        overlay.classList.add("countdown-flash");
+        number.className = "start-countdown-number";
+        void number.offsetWidth;
+
+        if (phase === "luck") {
+          number.textContent = "УДАЧИ!";
+          number.classList.add("good-luck");
+          subtitle.textContent = "БОЙ НАЧИНАЕТСЯ!";
+        } else {
+          number.textContent = phase;
+          number.classList.add("number-" + phase);
+          subtitle.textContent = phase === "3" ? "ПРИГОТОВЬСЯ" :
+            phase === "2" ? "НА СТАРТ" : "ВНИМАНИЕ";
+        }
+      }
+    };
+
+    // Не показываем отсчёт заново, если игрок подключился уже после старта.
+    if (startTime <= Date.now()) {
+      overlay.remove();
+      return;
+    }
+
+    update();
+    startCountdownInterval = setInterval(update, 50);
   }
 
   function showRoundResult(result) {
@@ -1120,8 +1278,8 @@
     }
 
     $("answerInput").value = "";
-    $("answerInput").disabled = false;
-    $("answerBtn").disabled = false;
+    $("answerInput").disabled = true;
+    $("answerBtn").disabled = true;
     $("answerBtn").textContent = "ОТВЕТИТЬ";
     $("answerMessage").classList.add("hidden");
     $("roundResult").classList.add("hidden");
@@ -1141,6 +1299,7 @@
     if (roundInfo.status === "finished" && roundInfo.result) {
       showRoundResult(roundInfo.result);
     } else {
+      startPreRoundCountdown(roundStartedAt);
       startRoundTimer();
     }
 
