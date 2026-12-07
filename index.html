@@ -8,7 +8,7 @@
   <title>MathDuel — Математическая дуэль</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
-  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=N_YTKy2q34thT6lsvUpAEch0PWgIcIsZBtWeCRNqFgCT7N790CWC9CeNbOrJCuSFXRioZY7HVEHgo5ZbuOwwFnDbTNJSE-4XVqrHUgooQ3Nr-WyWeH97BvD-JfSqyB321GPUxYOE_upHMSw22jDU3w2WBcwpCTIydqmrELBe_XIVmgiHHa8CVwU2_rqQocLnoy_2vf0Yox3yJKQGIARnIgwCt8Ics8L52SgV8ybOhZDzVw6Xgr6vtqYg00HDiW8PjPS7lI58_AqfakFQE_NYhZugfe-4tcOjHTYJgpYCovvo-J7WcXC_rfKbotKh-znMza0aOOdFEIOyi5PnCWeY2g" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=3QiGb1MnwDO51HX8nPNZDn3UTCqO1bospPOxRF6Id9C27A9F8G-VSmPrFZXH7LEK5QDdRIezB6UXYtskoJ1__IJ9yqsprP4g94Blj5kZvb-lzoHiiqND48CYgpPklrDAFsGBr2I1udBGSDHmo27y5P9m4HwoAgzkbD7fc5Ems6nGJOePL3oWid6z6ShDvBPaHir_dnXuLkewD52H3ptD_pEKUwO5joebDA2nA6Oo__RlGmEfP8dmKx_YEM-90HRs3VApfE3ZVORctr0yWLPJ4qTTgvfaj1_4IqByq1QZT224tY23hyxc8gCqnJP9Bjqr8NAG0nH2CVvOO92_dBK1ZA" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -1005,6 +1005,7 @@
 
   function stopRoundTimers() {
     if (startCountdownInterval) clearInterval(startCountdownInterval);
+    document.querySelectorAll(".start-countdown-overlay").forEach((node) => node.remove());
     if (countdownInterval) clearInterval(countdownInterval);
     if (resultPollInterval) clearInterval(resultPollInterval);
     if (nextRoundTimeout) clearTimeout(nextRoundTimeout);
@@ -1084,7 +1085,10 @@
         clearInterval(startCountdownInterval);
         startCountdownInterval = null;
         overlay.classList.add("finished");
-        setTimeout(() => overlay.remove(), 400);
+        setTimeout(() => {
+          overlay.remove();
+          $("roundPanel").classList.remove("hidden");
+        }, 400);
         $("answerInput").disabled = false;
         $("answerBtn").disabled = false;
         return;
@@ -1120,6 +1124,7 @@
     // Не показываем отсчёт заново, если игрок подключился уже после старта.
     if (startTime <= Date.now()) {
       overlay.remove();
+      $("roundPanel").classList.remove("hidden");
       return;
     }
 
@@ -1232,6 +1237,9 @@
   // =====================================
 
   async function displayRound(data) {
+    // Не показываем условие ни на мгновение до завершения общего отсчёта.
+    $("roundPanel").classList.add("hidden");
+
     if (!data || !data.question || !data.round_id) {
       throw new Error("Сервер вернул неполные данные раунда.");
     }
@@ -1283,7 +1291,6 @@
     $("answerBtn").textContent = "ОТВЕТИТЬ";
     $("answerMessage").classList.add("hidden");
     $("roundResult").classList.add("hidden");
-    $("roundPanel").classList.remove("hidden");
 
     const { data: roundInfo, error: roundInfoError } = await db
       .from("rounds")
@@ -1297,6 +1304,7 @@
     $("roomStatus").textContent = "Раунд загружен. Удачи!";
 
     if (roundInfo.status === "finished" && roundInfo.result) {
+      $("roundPanel").classList.remove("hidden");
       showRoundResult(roundInfo.result);
     } else {
       startPreRoundCountdown(roundStartedAt);
