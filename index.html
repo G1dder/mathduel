@@ -7,7 +7,10 @@
   <meta name="theme-color" content="#0b1020">
   <title>MathDuel — Математическая дуэль</title>
 
- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     * { box-sizing: border-box; }
@@ -258,8 +261,19 @@
     #questionText {
       margin:20px 0;
       font-size:18px;
-      line-height:1.6;
+      line-height:1.85;
       white-space:pre-wrap;
+      overflow-wrap:anywhere;
+    }
+
+    #questionText .katex {
+      font-size:1.08em;
+    }
+
+    #questionText .katex-display {
+      margin:0.65em 0;
+      overflow-x:auto;
+      overflow-y:hidden;
     }
 
     #roundImage {
@@ -1076,8 +1090,26 @@
     $("roundTopic").textContent = data.round_type === "regeneration"
       ? " · ВОССТАНОВИТЕЛЬНЫЙ РАУНД"
       : (data.question.topic || "");
-    $("questionText").textContent =
-      data.question.question_text || "Текст задания отсутствует.";
+
+    // Сначала вставляем условие как обычный текст, чтобы HTML из базы
+    // никогда не исполнялся. Затем отдельно преобразуем формулы KaTeX.
+    const questionElement = $("questionText");
+    const questionText = (data.question.question_text || "Текст задания отсутствует.")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/(^|[^A-Za-z\\])sin(?=[^A-Za-z]|$)/g, "$1\\sin");
+    questionElement.textContent = questionText;
+
+    if (window.renderMathInElement && window.katex) {
+      renderMathInElement(questionElement, {
+        delimiters: [
+          { left: "[", right: "]", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true }
+        ],
+        throwOnError: false,
+        strict: "ignore"
+      });
+    }
 
     if (data.question.image_url) {
       $("roundImage").src = data.question.image_url;
