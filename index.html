@@ -1598,6 +1598,25 @@
         accuracy
       };
     });
+
+    // Только визуальная корректировка процентов: начисленные очки не меняются.
+    // Если округлённая близость совпала, но очки разные, показываем разницу в 2 п.п.
+    if (mappedPlayers[0].accuracy !== null && mappedPlayers[1].accuracy !== null) {
+      const shown1 = Math.min(100, Math.round(mappedPlayers[0].accuracy));
+      const shown2 = Math.min(100, Math.round(mappedPlayers[1].accuracy));
+      if (shown1 === shown2 && mappedPlayers[0].score !== mappedPlayers[1].score) {
+        const winnerIndex = mappedPlayers[0].score > mappedPlayers[1].score ? 0 : 1;
+        const loserIndex = winnerIndex === 0 ? 1 : 0;
+        if (shown1 <= 97) {
+          mappedPlayers[winnerIndex].accuracy = shown1 + 2;
+          mappedPlayers[loserIndex].accuracy = shown1;
+        } else {
+          mappedPlayers[winnerIndex].accuracy = shown1;
+          mappedPlayers[loserIndex].accuracy = shown1 - 2;
+        }
+      }
+    }
+
     return {
       correctAnswer: supplied.correct_answer ?? result.correct_answer ?? "—",
       players: mappedPlayers
