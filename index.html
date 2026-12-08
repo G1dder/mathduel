@@ -8,7 +8,7 @@
   <title>MathDuel — Математическая дуэль</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
-  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=3QiGb1MnwDO51HX8nPNZDn3UTCqO1bospPOxRF6Id9C27A9F8G-VSmPrFZXH7LEK5QDdRIezB6UXYtskoJ1__IJ9yqsprP4g94Blj5kZvb-lzoHiiqND48CYgpPklrDAFsGBr2I1udBGSDHmo27y5P9m4HwoAgzkbD7fc5Ems6nGJOePL3oWid6z6ShDvBPaHir_dnXuLkewD52H3ptD_pEKUwO5joebDA2nA6Oo__RlGmEfP8dmKx_YEM-90HRs3VApfE3ZVORctr0yWLPJ4qTTgvfaj1_4IqByq1QZT224tY23hyxc8gCqnJP9Bjqr8NAG0nH2CVvOO92_dBK1ZA" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -91,6 +91,12 @@
       border-radius:20px;
       padding:28px;
       box-shadow:0 25px 70px #0007;
+    }
+    /* Убираем лишнюю рамку у вложенных панелей: не более двух уровней */
+    .panel .panel {
+      border:0;
+      background:transparent;
+      box-shadow:none;
     }
 
     .panel h2 {
@@ -233,10 +239,45 @@
     }
 
     .hp {
-      color:var(--green);
+      color:#7eb0ff;
       font-size:23px;
       font-weight:900;
       margin-top:8px;
+      transition:color .35s ease, text-shadow .35s ease;
+    }
+    .hp.hp-zero {
+      color:#ff5968 !important;
+      text-shadow:0 0 12px rgba(255,65,85,.75);
+    }
+    .player-name.player-zero {
+      color:#ff5968;
+      text-shadow:0 0 12px rgba(255,65,85,.8);
+    }
+    .hp-bar {
+      width:100%;
+      height:10px;
+      margin:9px auto 0;
+      overflow:hidden;
+      border-radius:999px;
+      background:#111b2b;
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow:inset 0 1px 3px rgba(0,0,0,.45);
+    }
+    .hp-bar-fill {
+      width:100%;
+      height:100%;
+      border-radius:inherit;
+      background:linear-gradient(90deg,#20b879,#67e6a5);
+      transition:width 1.25s cubic-bezier(.22,.75,.25,1), background .45s ease, box-shadow .45s ease;
+      box-shadow:0 0 10px rgba(65,220,145,.35);
+    }
+    .hp-bar-fill.low {
+      background:linear-gradient(90deg,#d68b32,#ffd166);
+      box-shadow:0 0 10px rgba(255,190,80,.35);
+    }
+    .hp-bar-fill.critical, .hp-bar-fill.zero {
+      background:linear-gradient(90deg,#c52e43,#ff6675);
+      box-shadow:0 0 12px rgba(255,65,85,.55);
     }
 
     .status {
@@ -284,8 +325,105 @@
       border-radius:12px;
     }
 
-    #roundTopic { display:block; margin-top:4px; }
-    .header { justify-content:center; margin-bottom:28px; }
+    .round-mode-badge {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      margin:0 auto 9px;
+      padding:6px 13px;
+      border-radius:999px;
+      font-size:10px;
+      line-height:1;
+      font-weight:900;
+      letter-spacing:1.6px;
+      text-transform:uppercase;
+      border:1px solid transparent;
+      box-shadow:0 0 18px currentColor;
+    }
+    .round-mode-badge.attack {
+      color:#ff8792;
+      background:linear-gradient(135deg,rgba(130,35,57,.34),rgba(74,25,43,.55));
+      border-color:rgba(255,112,130,.48);
+      box-shadow:0 0 18px rgba(255,91,112,.13);
+    }
+    .round-mode-badge.regeneration {
+      color:#65e4b3;
+      background:linear-gradient(135deg,rgba(24,105,85,.32),rgba(18,65,61,.55));
+      border-color:rgba(75,220,170,.45);
+      box-shadow:0 0 18px rgba(57,220,165,.13);
+    }
+    .damage-multiplier-badge {
+      display:table;
+      margin:0 auto 12px;
+      padding:5px 12px;
+      border-radius:999px;
+      color:#ffbd75;
+      background:linear-gradient(135deg,rgba(119,70,25,.30),rgba(75,43,20,.48));
+      border:1px solid rgba(255,184,105,.42);
+      box-shadow:0 0 14px rgba(255,174,92,.10);
+      font-size:10px;
+      line-height:1;
+      font-weight:800;
+      letter-spacing:1px;
+      text-transform:none;
+    }
+    .damage-multiplier-badge.hidden {
+      display:none;
+    }
+    .header {
+      justify-content:center;
+      align-items:center;
+      flex-direction:column;
+      gap:6px;
+      margin-bottom:28px;
+    }
+    .menu-credit {
+      text-align:center;
+      font-size:11px;
+      line-height:1.5;
+      font-weight:700;
+      letter-spacing:.15px;
+    }
+    .menu-credit-title {
+      display:inline-block;
+      color:transparent;
+      background:linear-gradient(
+        100deg,
+        #8ed8ff 0%,
+        #b8a7ff 22%,
+        #ffe08a 44%,
+        #91e6cf 66%,
+        #a9baff 84%,
+        #8ed8ff 100%
+      );
+      background-size:300% 100%;
+      background-clip:text;
+      -webkit-background-clip:text;
+      animation:menuCreditShimmer 18s ease-in-out infinite;
+      text-shadow:0 0 10px rgba(145,180,255,.16);
+    }
+    .menu-credit-link {
+      display:block;
+      width:max-content;
+      margin:1px auto 0;
+      color:#8793aa;
+      font-size:11px;
+      font-weight:500;
+      text-decoration:underline;
+      text-decoration-color:rgba(135,147,170,.45);
+      text-underline-offset:2px;
+      transition:color .2s ease;
+    }
+    .menu-credit-link:hover {
+      color:#b5c0d4;
+    }
+    @keyframes menuCreditShimmer {
+      0%, 100% { background-position:0% 50%; }
+      50% { background-position:100% 50%; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .menu-credit-title { animation:none; background-position:50% 50%; }
+    }
     #inviteBlock { text-align:center; }
     #inviteBlock.hidden, #lobbyTitle.hidden, #roomStatus.hidden,
     #lobbyMessage.hidden, #lobbyHint.hidden { display:none !important; }
@@ -359,6 +497,64 @@
     .timer.warning { animation: timerPulse 1s ease-in-out infinite; }
     @keyframes timerPulse { 50% { opacity:.65; } }
 
+
+    /* Полноэкранная поэтапная презентация итогов */
+    #roundPanel.showing-results #roundTimer,
+    #roundPanel.showing-results #opponentNotice,
+    #roundPanel.showing-results #questionText,
+    #roundPanel.showing-results #roundImageWrap,
+    #roundPanel.showing-results .field,
+    #roundPanel.showing-results #answerBtn,
+    #roundPanel.showing-results #answerMessage { display:none !important; }
+    #roundPanel.showing-results { overflow:hidden; }
+    .duel-results { margin-top:12px; }
+    .duel-answer {
+      padding:18px 14px; border:1px solid #526c9a; border-radius:15px;
+      background:radial-gradient(circle at 50% 0%,#304c7b,#111b30 72%);
+      text-align:center; animation: resultReveal .65s both;
+    }
+    .duel-kicker { color:#a9c5ff; font-size:10px; font-weight:900; letter-spacing:3px; }
+    .duel-correct { margin-top:8px; font-size:clamp(26px,7vw,38px); font-weight:1000; color:#fbd66b; text-shadow:0 0 24px #f6c45366; overflow-wrap:anywhere; }
+    .duel-subtitle { margin-top:5px; color:#aab9d2; font-size:12px; }
+    .duel-players { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+    .duel-player { min-width:0; padding:13px 9px; border:1px solid #344967; border-radius:13px; background:#0d1729; text-align:center; opacity:0; transform:translateY(15px); }
+    .duel-player.revealed { animation: playerReveal .5s ease forwards; }
+    @keyframes playerReveal { to { opacity:1; transform:translateY(0); } }
+    .duel-name { font-size:12px; font-weight:900; overflow-wrap:anywhere; }
+    .duel-metric { margin-top:10px; color:#9fb3d4; font-size:10px; text-transform:uppercase; letter-spacing:.6px; }
+    .duel-time { margin-top:3px; color:#f2f6ff; font-size:20px; font-weight:900; font-variant-numeric:tabular-nums; }
+    .duel-accuracy { margin-top:4px; color:#b9c9e5; font-size:16px; font-weight:900; }
+    .duel-accuracy.perfect { color:#ffdc69; text-shadow:0 0 14px #facc1577; animation: perfectGlow .8s ease-in-out infinite alternate; }
+    @keyframes perfectGlow { to { text-shadow:0 0 22px #facc15,0 0 34px #facc1588; } }
+    .duel-meter { height:6px; margin-top:7px; background:#1c2940; border-radius:99px; overflow:hidden; }
+    .duel-meter span { display:block; width:0; height:100%; border-radius:99px; background:linear-gradient(90deg,#4c7df4,#78b4ff); transition:width 1.2s cubic-bezier(.2,.8,.2,1); }
+    .duel-player.perfect-card .duel-meter span { background:linear-gradient(90deg,#d59b22,#ffe58a); }
+    .duel-points-title { margin:16px 0 7px; text-align:center; color:#a9bad5; font-size:11px; font-weight:900; letter-spacing:2px; }
+    .duel-points { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .duel-points-box { padding:12px 7px; text-align:center; border-radius:12px; background:#101b30; border:1px solid #354a6b; }
+    .duel-points-value { font-size:clamp(27px,7vw,36px); font-weight:1000; color:#7eb0ff; font-variant-numeric:tabular-nums; }
+    .duel-points-box.winner { border-color:#e8c35e; box-shadow:0 0 22px #f5c84b30; }
+    .duel-points-box.winner .duel-points-value { color:#ffdc69; }
+    .duel-impact { margin-top:13px; padding:15px 10px; border-radius:13px; text-align:center; background:linear-gradient(120deg,#243b61,#17243b); border:1px solid #49648e; font-size:16px; font-weight:900; opacity:0; transform:scale(.85); }
+    .duel-impact.visible { animation: impactReveal .65s cubic-bezier(.2,.9,.2,1.2) forwards; }
+    @keyframes impactReveal { to { opacity:1; transform:scale(1); } }
+    .duel-hp-change { margin-top:9px; color:#9fb5d8; font-size:12px; text-align:center; }
+    .duel-hp-change strong { color:#fff; font-size:18px; }
+    .duel-next { margin-top:14px; color:#91b5ff; font-size:12px; font-weight:800; text-align:center; }
+    .duel-progress { height:5px; margin-top:8px; background:#0a1221; border-radius:99px; overflow:hidden; }
+    .duel-progress span { display:block; height:100%; width:100%; transform-origin:left; background:linear-gradient(90deg,#4d7df0,#78a8ff); }
+    .duel-progress.running span { animation:resultProgress 20s linear forwards; }
+    .hp.hp-damage { animation: hpDamageFlash .42s ease-in-out 3; color:#ff6b75; }
+    .hp.hp-heal { animation: hpHealFlash .42s ease-in-out 3; color:#65e4a2; }
+    @keyframes hpDamageFlash {
+      0%,100% { transform:scale(1); color:#ff6b75; text-shadow:0 0 0 transparent; }
+      50% { transform:scale(1.13); color:#ff2638; text-shadow:0 0 18px rgba(255,38,56,.95); }
+    }
+    @keyframes hpHealFlash {
+      0%,100% { transform:scale(1); color:#65e4a2; text-shadow:0 0 0 transparent; }
+      50% { transform:scale(1.13); color:#20ff91; text-shadow:0 0 18px rgba(32,255,145,.95); }
+    }
+
     /* Обратный отсчёт перед началом раунда */
     .start-countdown-overlay {
       position:fixed;
@@ -389,13 +585,6 @@
       to { transform:scale(1.5); opacity:0; }
     }
     .start-countdown-content { position:relative; z-index:1; }
-    .start-countdown-kicker {
-      color:#b9c9e8;
-      font-size:12px;
-      font-weight:800;
-      letter-spacing:4px;
-      margin-bottom:22px;
-    }
     .start-countdown-number {
       display:block;
       font-size:clamp(110px,30vw,190px);
@@ -417,13 +606,6 @@
       0% { opacity:0; transform:scale(.35) rotate(-9deg); filter:blur(12px); }
       65% { opacity:1; transform:scale(1.12) rotate(2deg); filter:blur(0); }
       100% { opacity:1; transform:scale(1) rotate(0); }
-    }
-    .start-countdown-subtitle {
-      margin-top:20px;
-      color:#e7efff;
-      font-size:13px;
-      font-weight:800;
-      letter-spacing:3px;
     }
     .start-countdown-overlay.countdown-flash { animation:countdownFlash .28s ease-out; }
     @keyframes countdownFlash {
@@ -447,6 +629,98 @@
       .header { margin-bottom:35px; }
       .room-code { font-size:32px; letter-spacing:5px; }
     }
+  
+    .nickname-field {
+      margin-bottom: 28px;
+    }
+    .menu-section-label {
+      text-align: center;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      margin: 0 0 16px;
+      text-shadow: 0 2px 12px rgba(255,255,255,.12);
+    }
+    .menu-create-btn,
+    .menu-join-btn {
+      display: block;
+      width: 100%;
+      margin-top: 0;
+      min-height: 52px;
+    }
+    .menu-or {
+      justify-content: center;
+      margin: 22px 0;
+    }
+    .menu-or::before,
+    .menu-or::after {
+      flex: 1;
+    }
+    .menu-room-field {
+      margin-bottom: 12px;
+    }
+
+    .match-summary {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px 18px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(22,34,66,.96), rgba(10,17,38,.98));
+      border: 1px solid rgba(130,170,255,.28);
+      box-shadow: 0 18px 55px rgba(0,0,0,.28), 0 0 35px rgba(90,130,255,.12);
+      text-align: center;
+      animation: result-enter .7s ease both;
+    }
+    .match-summary-flag {
+      font-size: 34px;
+      line-height: 1;
+      margin: 0 auto 8px;
+      display: block;
+    }
+    .match-summary-title {
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 900;
+      letter-spacing: .06em;
+      margin-bottom: 18px;
+    }
+    .match-round-list {
+      display: grid;
+      gap: 9px;
+      text-align: left;
+      margin: 0 auto 24px;
+      max-width: 620px;
+    }
+    .match-round-line {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.055);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .match-winner-block {
+      margin: 18px auto 14px;
+      padding: 18px 12px;
+      border-radius: 18px;
+      background: rgba(255,205,75,.09);
+      border: 1px solid rgba(255,205,75,.28);
+    }
+    .match-crown { font-size: 38px; line-height: 1.1; filter: drop-shadow(0 0 12px rgba(255,205,75,.55)); }
+    .match-winner-name { font-size: clamp(25px, 5vw, 36px); font-weight: 900; color: #ffd76a; margin-top: 6px; }
+    .match-margin { margin-top: 8px; font-size: 15px; opacity: .9; }
+    .match-thanks {
+      margin-top: 22px;
+      font-size: clamp(25px, 5vw, 38px);
+      font-weight: 900;
+      letter-spacing: .02em;
+      background: linear-gradient(90deg, #8ed8ff, #c5a5ff, #ffd76a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 24px rgba(150,170,255,.22);
+    }
+
   </style>
 </head>
 
@@ -455,6 +729,10 @@
 
   <header class="header">
     <div class="logo">MATH<span>DUEL</span></div>
+    <div class="menu-credit hidden" id="menuCredit" aria-label="Авторство проекта">
+      <div class="menu-credit-title">Created by Dmitry Iva and the Gods of VibeCoding</div>
+      <a class="menu-credit-link" href="https://t.me/G1dder" target="_blank" rel="noopener noreferrer">t.me/G1dder</a>
+    </div>
   </header>
 
 
@@ -463,9 +741,9 @@
 
   <section class="panel" id="menu">
 
-    <h2>Начать сражение</h2>
 
-    <div class="field">
+
+    <div class="field nickname-field">
       <label for="nickname">ТВОЙ ИГРОВОЙ НИК</label>
       <input
         id="nickname"
@@ -476,24 +754,27 @@
       >
     </div>
 
-    <button class="btn primary" id="createBtn">
+    <div class="menu-section-label">НАЧАТЬ СРАЖЕНИЕ</div>
+
+    <button class="btn primary menu-create-btn" id="createBtn">
       СОЗДАТЬ КОМНАТУ
     </button>
 
-    <div class="separator">ИЛИ ПРИСОЕДИНИТЬСЯ</div>
+    <div class="separator menu-or">ИЛИ</div>
 
-    <div class="field">
+    <div class="menu-room-field field">
       <label for="roomCode">КОД КОМНАТЫ</label>
       <input
         id="roomCode"
-        maxlength="6"
-        placeholder="XXXXXX"
+        maxlength="4"
+        minlength="4"
+        placeholder="XXXX"
         autocomplete="off"
         style="text-align:center;letter-spacing:5px;text-transform:uppercase"
       >
     </div>
 
-    <button class="btn secondary" id="joinBtn">
+    <button class="btn secondary menu-join-btn" id="joinBtn">
       ПРИСОЕДИНИТЬСЯ
     </button>
 
@@ -512,7 +793,7 @@
         КОД ДЛЯ ПРИГЛАШЕНИЯ СОПЕРНИКА
       </div>
 
-      <div class="room-code" id="displayCode">------</div>
+      <div class="room-code" id="displayCode">----</div>
 
       <button class="btn secondary" id="copyBtn">
         СКОПИРОВАТЬ КОД
@@ -524,8 +805,8 @@
     <section class="panel hidden" id="roundPanel">
 
       <div class="status">
-        <span id="roundNumber">Раунд 1</span>
-        <span id="roundTopic"></span>
+        <div id="roundModeBadge" class="round-mode-badge attack">АТАКУЮЩИЙ РАУНД</div>
+        <div id="damageMultiplierBadge" class="damage-multiplier-badge hidden"></div>
       </div>
 
       <div id="roundTimer" class="timer">10:00</div>
@@ -544,10 +825,11 @@
         <label for="answerInput">ТВОЙ ОТВЕТ</label>
         <input
           id="answerInput"
-          type="number"
-          step="any"
+          type="text"
           placeholder="Введите число"
           inputmode="decimal"
+          autocomplete="off"
+          autocapitalize="off"
         >
       </div>
 
@@ -566,11 +848,13 @@
       <div class="player">
         <div class="player-name" id="playerOne">Игрок 1</div>
         <div class="hp" id="hpOne">5000 HP</div>
+        <div class="hp-bar" aria-label="Здоровье игрока 1"><div class="hp-bar-fill" id="hpBarOne" style="width:100%"></div></div>
       </div>
 
       <div class="player">
         <div class="player-name" id="playerTwo">Ожидание...</div>
         <div class="hp" id="hpTwo">—</div>
+        <div class="hp-bar" aria-label="Здоровье игрока 2"><div class="hp-bar-fill" id="hpBarTwo" style="width:100%"></div></div>
       </div>
 
     </div>
@@ -609,8 +893,54 @@
 
   const $ = (id) => document.getElementById(id);
 
+  function updateHpDisplay(playerNumber, hp, animate = false) {
+    const valueElement = $("hp" + (playerNumber === 1 ? "One" : "Two"));
+    const bar = $("hpBar" + (playerNumber === 1 ? "One" : "Two"));
+    if (!valueElement || !bar) return;
+
+    if (hp === null || hp === undefined || hp === "—") {
+      valueElement.textContent = "—";
+      bar.style.width = "100%";
+      bar.classList.remove("low", "critical", "zero");
+      valueElement.classList.remove("hp-zero");
+      return;
+    }
+
+    const numericHp = Math.max(0, Math.min(5000, Number(hp) || 0));
+    const playerNameElement = $(playerNumber === 1 ? "playerOne" : "playerTwo");
+    playerNameElement?.classList.toggle("player-zero", numericHp <= 0);
+    valueElement.textContent = numericHp + " HP";
+    const percentage = (numericHp / 5000) * 100;
+
+    if (!animate) {
+      bar.style.transition = "none";
+      bar.style.width = percentage + "%";
+      void bar.offsetWidth;
+      bar.style.transition = "";
+    } else {
+      bar.style.width = percentage + "%";
+    }
+
+    bar.classList.toggle("low", numericHp > 0 && numericHp <= 2500 && numericHp > 1000);
+    bar.classList.toggle("critical", numericHp > 0 && numericHp <= 1000);
+    bar.classList.toggle("zero", numericHp === 0);
+    valueElement.classList.toggle("hp-zero", numericHp === 0);
+  }
+
   const menu = $("menu");
   const lobby = $("lobby");
+
+  // Авторская подпись видна только на главном меню, но не в лобби,
+  // игровом раунде или на экранах итогов.
+  const menuCredit = $("menuCredit");
+  const syncMenuCreditVisibility = () => {
+    menuCredit.classList.toggle("hidden", menu.classList.contains("hidden"));
+  };
+  syncMenuCreditVisibility();
+  new MutationObserver(syncMenuCreditVisibility).observe(menu, {
+    attributes: true,
+    attributeFilter: ["class"]
+  });
 
   let db = null;
 
@@ -636,6 +966,9 @@
   let timeoutSubmissionStarted = false;
   let opponentDeadlineAt = null;
   let opponentStatusPollInterval = null;
+  let statusPollInFlight = false;
+  let resultAnimationActive = false;
+  let resultAnimationTimers = [];
 
   // =====================================
   // MESSAGES
@@ -835,10 +1168,10 @@
       .trim()
       .toUpperCase();
 
-    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(roomCode)) {
+    if (!/^[A-Z]{4}$/.test(roomCode)) {
 
       showMessage(
-        "Введите правильный шестизначный код комнаты.",
+        "Введите код комнаты из 4 английских букв.",
         true
       );
 
@@ -890,8 +1223,43 @@
     roundRequestInProgress = false;
     roomRefreshInProgress = false;
     answerBusy = false;
+    submittedAnswer = null;
+    resultShownRoundId = null;
+    timeoutSubmissionStarted = false;
+    resultAnimationActive = false;
+    opponentDeadlineAt = null;
 
+    // Полностью восстанавливаем интерфейс для новой комнаты/матча,
+    // чтобы скрытые элементы финального экрана не переносились из прошлой игры.
     $("roundPanel").classList.add("hidden");
+    $("roundPanel").classList.remove("showing-results");
+    $("roundModeBadge").parentElement.classList.remove("hidden");
+    $("roundTimer").classList.remove("hidden", "warning");
+    $("roundTimer").textContent = "10:00";
+    $("opponentNotice").classList.add("hidden");
+    $("questionText").classList.remove("hidden");
+    $("questionText").textContent = "Ожидаем задание...";
+    $("roundImageWrap").classList.add("hidden");
+    $("answerInput").closest(".field").classList.remove("hidden");
+    $("answerInput").value = "";
+    $("answerInput").disabled = true;
+    $("answerBtn").classList.remove("hidden");
+    $("answerBtn").disabled = true;
+    $("answerMessage").classList.add("hidden");
+    $("roundResult").classList.add("hidden");
+    $("roundResult").innerHTML = "";
+    document.querySelector(".players").classList.remove("hidden");
+    $("playerOne").classList.remove("player-zero");
+    $("playerTwo").classList.remove("player-zero");
+    updateHpDisplay(1, 5000);
+    updateHpDisplay(2, null);
+    $("leaveBtn").classList.remove("hidden");
+
+    $("inviteBlock").classList.remove("hidden");
+    $("lobbyTitle").classList.remove("hidden");
+    $("roomStatus").classList.remove("hidden");
+    $("lobbyHint").classList.remove("hidden");
+    $("lobbyMessage").classList.add("hidden");
 
     $("answerInput").value = "";
     $("answerBtn").disabled = true;
@@ -1021,6 +1389,8 @@
     resultCountdownInterval = null;
     opponentStatusPollInterval = null;
     opponentDeadlineAt = null;
+    resultAnimationTimers.forEach(clearTimeout);
+    resultAnimationTimers = [];
   }
 
   function formatTime(seconds) {
@@ -1045,7 +1415,9 @@
       const remaining = Math.min(globalRemaining, opponentRemaining);
 
       $("roundTimer").textContent = formatTime(remaining);
-      $("roundTimer").classList.toggle("warning", remaining <= 30);
+      // После собственного ответа продолжаем показывать обратный отсчёт
+      // до дедлайна соперника и держим таймер в красном мигающем состоянии.
+      $("roundTimer").classList.toggle("warning", remaining <= 30 || submittedAnswer !== null);
 
       // До общего времени старта серверного раунда отвечать нельзя.
       if (elapsed >= 0 && submittedAnswer === null && !answerBusy) {
@@ -1068,25 +1440,38 @@
   }
 
   async function pollRoundStatus() {
-    if (!currentRoom || !currentRoundId || submittedAnswer !== null) return;
+    // Статус нужен обоим игрокам: и тому, кто ещё отвечает,
+    // и тому, кто уже отправил ответ и ждёт соперника.
+    if (!currentRoom || !currentRoundId || resultShownRoundId === currentRoundId || statusPollInFlight) return;
+    statusPollInFlight = true;
     try {
       const data = await invokeFunction("submit-answer", {
         room_id: currentRoom,
         round_id: currentRoundId,
-        check_status: true
+        status_only: true
       });
       if (data.result && !data.waiting_for_opponent) {
         showRoundResult(data.result);
         return;
       }
-      if (data.opponent_answered && data.deadline_at) {
-        opponentDeadlineAt = data.deadline_at;
-        $("opponentNotice").textContent = "Соперник уже ответил! У тебя осталось не более 30 секунд — время ограничено общим таймером раунда.";
-        $("opponentNotice").className = "message";
+
+      // Edge Function возвращает именно opponent_deadline_at.
+      // При собственном ответе это дедлайн, отсчитанный от нашего ответа;
+      // если первым ответил соперник — от его ответа.
+      const deadline = data.opponent_deadline_at || data.deadline_at || null;
+      if (deadline) {
+        opponentDeadlineAt = deadline;
+        $("opponentNotice").textContent = submittedAnswer !== null
+          ? "Ваш ответ принят, ожидаем соперника"
+          : "Ваш соперник ответил, у Вас осталось не более 30 секунд на ответ";
+        $("opponentNotice").className = "message opponent-waiting";
         $("opponentNotice").classList.remove("hidden");
+        if (countdownInterval === null && !resultAnimationActive) startRoundTimer();
       }
     } catch (error) {
       console.warn("Проверка времени соперника:", errorText(error));
+    } finally {
+      statusPollInFlight = false;
     }
   }
 
@@ -1108,14 +1493,11 @@
     overlay.setAttribute("aria-live", "assertive");
     overlay.innerHTML =
       "<div class='start-countdown-content'>" +
-        "<div class='start-countdown-kicker'>MATHDUEL · ПРИГОТОВЬСЯ</div>" +
         "<div class='start-countdown-number'>3</div>" +
-        "<div class='start-countdown-subtitle'>ДО НАЧАЛА РАУНДА</div>" +
       "</div>";
     document.body.appendChild(overlay);
 
     const number = overlay.querySelector(".start-countdown-number");
-    const subtitle = overlay.querySelector(".start-countdown-subtitle");
     let lastPhase = "";
 
     const update = () => {
@@ -1148,14 +1530,11 @@
         void number.offsetWidth;
 
         if (phase === "luck") {
-          number.textContent = "УДАЧИ!";
+          number.textContent = "Удачи!";
           number.classList.add("good-luck");
-          subtitle.textContent = "БОЙ НАЧИНАЕТСЯ!";
         } else {
           number.textContent = phase;
           number.classList.add("number-" + phase);
-          subtitle.textContent = phase === "3" ? "ПРИГОТОВЬСЯ" :
-            phase === "2" ? "НА СТАРТ" : "ВНИМАНИЕ";
         }
       }
     };
@@ -1171,65 +1550,453 @@
     startCountdownInterval = setInterval(update, 50);
   }
 
-  function showRoundResult(result) {
+  function waitForResultStep(ms) {
+    return new Promise(resolve => {
+      const timer = setTimeout(resolve, ms);
+      resultAnimationTimers.push(timer);
+    });
+  }
+
+  function formatAnswerTime(seconds) {
+    const safe = Math.max(0, Math.floor(seconds || 0));
+    return String(Math.floor(safe / 60)).padStart(2, "0") + ":" +
+      String(safe % 60).padStart(2, "0");
+  }
+
+  async function getRoundPresentationData(result) {
+    const supplied = result.presentation_data || {};
+    const startedAt = supplied.started_at || roundStartedAt;
+    const players = (supplied.players || []).slice().sort((a, b) => a.seat - b.seat);
+    const mappedPlayers = [1, 2].map(seat => {
+      const player = players.find(item => Number(item.seat) === seat);
+      const elapsed = player?.answered_at && startedAt
+        ? Math.max(0, (new Date(player.answered_at).getTime() - new Date(startedAt).getTime()) / 1000)
+        : null;
+      const score = Number(player?.score ?? 1);
+      const speed = elapsed === null ? null : (elapsed <= 15 ? 1 : Math.max(0, (600 - elapsed) / 585));
+      const correctNumber = Number(String(supplied.correct_answer ?? "").trim().replace(",", "."));
+      const answerNumber = Number(String(player?.answer ?? "").trim().replace(",", "."));
+      const hasNumericAnswer = player?.answer !== null && player?.answer !== undefined &&
+        String(player.answer).trim() !== "" && Number.isFinite(answerNumber) && Number.isFinite(correctNumber);
+      const exactAnswer = hasNumericAnswer && answerNumber === correctNumber;
+      const relativeError = hasNumericAnswer
+        ? Math.abs(answerNumber - correctNumber) / Math.max(1, Math.abs(correctNumber))
+        : null;
+      // Плавная шкала близости: точный ответ = 100%, большие ошибки
+      // постепенно приближаются к 0%, но не обрываются резко.
+      // Например, 5 вместо 12 всё ещё даёт небольшой процент.
+      const accuracy = elapsed === null || !hasNumericAnswer
+        ? null
+        : (exactAnswer ? 100 : 100 * Math.exp(-3 * relativeError));
+      return {
+        id: player?.id,
+        nickname: player?.nickname || (seat === 1 ? $("playerOne").textContent : $("playerTwo").textContent),
+        answer: player?.answer ?? null,
+        elapsed,
+        score,
+        hp: player?.hp,
+        accuracy
+      };
+    });
+    return {
+      correctAnswer: supplied.correct_answer ?? result.correct_answer ?? "—",
+      players: mappedPlayers
+    };
+  }
+
+  function animateNumber(element, target, duration = 1500) {
+    const end = Math.max(0, Number(target) || 0);
+    const start = performance.now();
+    return new Promise(resolve => {
+      const tick = now => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        element.textContent = Math.round(end * eased).toLocaleString("ru-RU");
+        if (progress < 1) requestAnimationFrame(tick);
+        else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  async function showRoundResult(result) {
     if (!result || !currentRoundId || resultShownRoundId === currentRoundId) return;
 
     resultShownRoundId = currentRoundId;
+    // Ставим блокировку до любых await: фоновое обновление HP уже
+    // не сможет опередить анимацию на этом устройстве.
+    resultAnimationActive = true;
     stopRoundTimers();
+
+    // Оба клиента ждут единую серверную отметку времени. Edge Function
+    // передаёт animation_start_at внутри presentation_data.
+    const sharedStartAt = result?.presentation_data?.animation_start_at
+      ? new Date(result.presentation_data.animation_start_at).getTime()
+      : 0;
+    if (Number.isFinite(sharedStartAt) && sharedStartAt > Date.now()) {
+      await new Promise(resolve => setTimeout(resolve, sharedStartAt - Date.now()));
+    }
+
+    $("roundPanel").classList.add("showing-results");
+    $("roundTimer").classList.add("hidden");
+    $("opponentNotice").classList.add("hidden");
+    $("questionText").classList.add("hidden");
+    $("roundImageWrap").classList.add("hidden");
+    $("answerInput").closest(".field").classList.add("hidden");
+    $("answerBtn").classList.add("hidden");
+    $("answerMessage").classList.add("hidden");
     $("answerInput").disabled = true;
     $("answerBtn").disabled = true;
-    $("roundResult").classList.remove("hidden");
-    $("roundResult").classList.remove("result-enter");
-    void $("roundResult").offsetWidth;
-    $("roundResult").classList.add("result-enter");
 
+    const details = await getRoundPresentationData(result);
+    const p1 = details.players[0] || { nickname: $("playerOne").textContent, score: result.player1_score, elapsed: null, accuracy: null };
+    const p2 = details.players[1] || { nickname: $("playerTwo").textContent, score: result.player2_score, elapsed: null, accuracy: null };
+    const score1 = Number(p1.score ?? 1);
+    const score2 = Number(p2.score ?? 1);
     const isRegen = result.round_type === "regeneration";
+    const winnerName = result.winner_id
+      ? (result.winner_id === result.player1_id ? p1.nickname : result.winner_id === result.player2_id ? p2.nickname : (score1 >= score2 ? p1.nickname : p2.nickname))
+      : "";
     const title = result.match_finished
-      ? (result.match_winner_id ? "🏆 Матч завершён!" : "Матч завершён вничью")
-      : (result.winner_id ? "Раунд завершён!" : "Ничья по очкам!");
-    const effect = result.difference > 0 && result.winner_id
-      ? (isRegen
-          ? "💚 Восстановление: +" + result.difference + " HP победителю."
-          : "⚔️ Урон: " + result.difference + " HP проигравшему.")
-      : "HP не изменились.";
+      ? (result.match_winner_id ? "🏆 МАТЧ ЗАВЕРШЁН!" : "МАТЧ ЗАВЕРШЁН ВНИЧЬЮ")
+      : (result.winner_id ? "РАУНД ЗАВЕРШЁН" : "НИЧЬЯ ПО ОЧКАМ");
 
-    $("roundResult").innerHTML =
-      "<div class='result-title'>" + title + "</div>" +
-      "<div class='result-score'>" + result.player1_score + " : " +
-      result.player2_score + " очков</div>" +
-      "<div class='result-detail'>" + effect + "</div>" +
-      "<div class='result-detail'>❤️ HP: " + result.player1_hp +
-      " : " + result.player2_hp + "</div>";
+    const resultBox = $("roundResult");
+    resultBox.classList.remove("hidden", "result-enter");
+    resultBox.innerHTML =
+      "<div class='duel-results'>" +
+        "<div class='duel-answer'>" +
+          "<div class='duel-kicker'>ПРАВИЛЬНЫЙ ОТВЕТ</div>" +
+          "<div class='duel-correct' id='duelCorrect'></div>" +
 
-    $("answerMessage").textContent = result.match_finished
-      ? "Игра окончена."
-      : "Итоги раунда. Следующий раунд начнётся через 20 секунд.";
-    $("answerMessage").className = "message";
-    $("answerMessage").classList.remove("hidden");
+        "</div>" +
+        "<div class='duel-players'>" +
+          "<div class='duel-player' id='duelPlayer1'><div class='duel-name'></div>" +
+            "<div class='duel-metric'>Время ответа</div><div class='duel-time' id='duelTime1'>—</div>" +
+            "<div class='duel-metric'>Близость ответа</div><div class='duel-accuracy' id='duelAccuracy1'>—</div>" +
+            "<div class='duel-meter'><span id='duelMeter1'></span></div></div>" +
+          "<div class='duel-player' id='duelPlayer2'><div class='duel-name'></div>" +
+            "<div class='duel-metric'>Время ответа</div><div class='duel-time' id='duelTime2'>—</div>" +
+            "<div class='duel-metric'>Близость ответа</div><div class='duel-accuracy' id='duelAccuracy2'>—</div>" +
+            "<div class='duel-meter'><span id='duelMeter2'></span></div></div>" +
+        "</div>" +
+        "<div class='duel-points-title'>ОЧКИ ЗА РАУНД</div>" +
+        "<div class='duel-points'>" +
+          "<div class='duel-points-box' id='duelPointsBox1'><div class='duel-name'></div><div class='duel-points-value' id='duelPoints1'>0</div></div>" +
+          "<div class='duel-points-box' id='duelPointsBox2'><div class='duel-name'></div><div class='duel-points-value' id='duelPoints2'>0</div></div>" +
+        "</div>" +
+        "<div class='duel-impact' id='duelImpact'></div>" +
+        "<div class='duel-next' id='duelNext'></div>" +
+        "<div class='duel-progress' id='duelProgress'><span></span></div>" +
+      "</div>";
+
+    $("duelCorrect").textContent = details.correctAnswer == null ? "—" : String(details.correctAnswer);
+    ["1", "2"].forEach((n, i) => {
+      const player = i === 0 ? p1 : p2;
+      $("duelPlayer" + n).querySelector(".duel-name").textContent = player.nickname;
+      $("duelPointsBox" + n).querySelector(".duel-name").textContent = player.nickname;
+      $("duelTime" + n).textContent = player.elapsed == null ? "Не отвечал" : formatAnswerTime(player.elapsed);
+      const accuracy = player.accuracy == null ? null : (player.accuracy >= 100 ? 100 : Math.min(99, Math.round(player.accuracy)));
+      $("duelAccuracy" + n).textContent = accuracy == null ? "—" : accuracy + "%";
+      if (accuracy === 100) {
+        $("duelAccuracy" + n).classList.add("perfect");
+        $("duelPlayer" + n).classList.add("perfect-card");
+      }
+    });
+
+    await waitForResultStep(450);
+    $("duelPlayer1").classList.add("revealed");
+    $("duelPlayer2").classList.add("revealed");
+    await waitForResultStep(450);
+    ["1", "2"].forEach(n => {
+      const player = n === "1" ? p1 : p2;
+      const accuracy = player.accuracy == null ? 0 : Math.max(0, Math.min(100, player.accuracy));
+      $("duelMeter" + n).style.width = accuracy + "%";
+    });
+    await waitForResultStep(1350);
+
+    $("duelPointsBox1").classList.toggle("winner", score1 > score2);
+    $("duelPointsBox2").classList.toggle("winner", score2 > score1);
+    await Promise.all([
+      animateNumber($("duelPoints1"), score1, 1700),
+      animateNumber($("duelPoints2"), score2, 1700)
+    ]);
+    await waitForResultStep(500);
+
+    const difference = Math.abs(Number(result.difference || score1 - score2));
+    const winnerIsOne = score1 > score2;
+    const winner = winnerIsOne ? p1.nickname : p2.nickname;
+    const loser = winnerIsOne ? p2.nickname : p1.nickname;
+    const impact = $("duelImpact");
+    if (difference > 0) {
+      const resultMultiplier = Number(result.damage_multiplier || 1);
+      const baseDifference = Number(result.base_difference ?? difference);
+      const multiplierBonus = Math.max(0, difference - baseDifference);
+      const hpBeforeRound = Number((winnerIsOne ? $("hpOne") : $("hpTwo")).textContent.replace(/[^\d]/g, "")) || 0;
+      const actualHealing = Math.min(difference, Math.max(0, 5000 - hpBeforeRound));
+      impact.textContent = isRegen
+        ? "💚 " + winner + " восстанавливает " + actualHealing + " HP"
+        : (resultMultiplier > 1 && multiplierBonus > 0
+            ? "⚔️ " + winner + " наносит " + difference + " урона (" +
+              baseDifference + " + " + multiplierBonus + " от коэффициента)"
+            : "⚔️ " + winner + " наносит " + difference + " урона");
+    } else {
+      impact.textContent = "🤝 Равный результат — HP не меняются";
+    }
+    impact.classList.add("visible");
+    await waitForResultStep(800);
+
+    // HP обновляем только после завершения подсчёта очков и показа урона/лечения.
+    // Realtime-обновление комнаты не должно опережать эту анимацию.
+    const finalHp1 = Number(p1.hp ?? result.player1_hp ?? 0);
+    const finalHp2 = Number(p2.hp ?? result.player2_hp ?? 0);
+    const hpChanges = [
+      { element: $("hpOne"), nameElement: $("playerOne").querySelector(".player-name"), playerNumber: 1, finalHp: finalHp1 },
+      { element: $("hpTwo"), nameElement: $("playerTwo").querySelector(".player-name"), playerNumber: 2, finalHp: finalHp2 }
+    ].map(item => {
+      const oldHp = Number(item.element.textContent.replace(/[^\d]/g, "")) || 0;
+      return { ...item, oldHp, delta: item.finalHp - oldHp };
+    }).filter(item => item.delta !== 0);
+
+    await Promise.all(hpChanges.map(({ element, playerNumber, finalHp, delta }) => new Promise(resolve => {
+      updateHpDisplay(playerNumber, finalHp, true);
+      element.classList.remove("hp-damage", "hp-heal");
+      void element.offsetWidth;
+      if (finalHp <= 0) {
+        element.classList.add("hp-zero");
+        const playerName = element.id === "hpOne" ? $("playerOne") : $("playerTwo");
+        playerName?.classList.add("player-zero");
+      } else {
+        element.classList.remove("hp-zero");
+        const playerName = element.id === "hpOne" ? $("playerOne") : $("playerTwo");
+        playerName?.classList.remove("player-zero");
+        element.classList.add(delta < 0 ? "hp-damage" : "hp-heal");
+      }
+      setTimeout(() => {
+        element.classList.remove("hp-damage", "hp-heal");
+        resolve();
+      }, 1300);
+    })));
+    await waitForResultStep(250);
 
     if (result.match_finished) {
+      const nextLabel = $("duelNext");
+      const progressBar = $("duelProgress");
+      const progressFill = progressBar.querySelector("span");
+      const countdownStartedAt = Date.now();
+      const countdownDuration = 10000;
+
+      nextLabel.textContent = "Итоги матча через 10 сек.";
+      progressBar.classList.remove("running");
+      progressFill.style.animation = "none";
+      progressFill.style.transform = "scaleX(1)";
+      void progressFill.offsetWidth;
+      // Полоса опустошается к отметке «1 сек.», как у таймера итогов раунда.
+      progressFill.style.animation = "resultProgress 9s linear forwards";
+      progressBar.classList.add("running");
+
       $("roomStatus").textContent = "Матч завершён.";
       $("lobbyTitle").textContent = "Матч завершён";
+
+      if (resultCountdownInterval) clearInterval(resultCountdownInterval);
+      resultCountdownInterval = setInterval(() => {
+        const elapsed = Date.now() - countdownStartedAt;
+        const secondsLeft = Math.max(1, Math.ceil((countdownDuration - elapsed) / 1000));
+        if (nextLabel) {
+          nextLabel.textContent = "Итоги матча через " + secondsLeft + " сек.";
+        }
+        if (elapsed >= countdownDuration) {
+          clearInterval(resultCountdownInterval);
+          resultCountdownInterval = null;
+        }
+      }, 100);
+
+      // Через 10 секунд сразу открываем сводку: «0 сек.» и
+      // промежуточное сообщение о формировании итогов не показываем.
+      await waitForResultStep(countdownDuration);
+      if (resultCountdownInterval) {
+        clearInterval(resultCountdownInterval);
+        resultCountdownInterval = null;
+      }
+
+      let matchRounds = [];
+      let loadedRoundIds = [];
+      try {
+        const { data: rows, error: roundsError } = await db
+          .from("rounds")
+          .select("id, result, started_at")
+          .eq("room_id", currentRoom)
+          .not("result", "is", null)
+          .order("started_at", { ascending: true });
+        if (roundsError) throw roundsError;
+
+        // Каждая запись rounds учитывается ровно один раз по ID.
+        const uniqueRows = [];
+        const seenRoundIds = new Set();
+        (rows || []).forEach(row => {
+          if (!row.result) return;
+          const key = row.id == null ? null : String(row.id);
+          if (key !== null && seenRoundIds.has(key)) return;
+          if (key !== null) seenRoundIds.add(key);
+          uniqueRows.push(row);
+        });
+        matchRounds = uniqueRows.map(row => row.result);
+        loadedRoundIds = uniqueRows.map(row => row.id).filter(id => id != null);
+      } catch (historyError) {
+        console.warn("Не удалось загрузить историю раундов:", historyError);
+      }
+
+      // Добавляем текущий результат только если ID текущего раунда
+      // действительно отсутствует в загруженной истории.
+      const activeRoundId = currentRoundId == null ? null : String(currentRoundId);
+      const currentRoundAlreadyLoaded = activeRoundId !== null &&
+        loadedRoundIds.some(id => String(id) === activeRoundId);
+      if (!currentRoundAlreadyLoaded) {
+        matchRounds.push(result);
+      }
+      if (!matchRounds.length) matchRounds = [result];
+
+      // Важно: player1_id / player2_id в старых результатах SQL
+      // означают порядок отправки ответов, а не seat. Поэтому все
+      // имена, очки и HP сопоставляем только по player_id.
+      const matchHpById = new Map();
+      if (p1.id != null) matchHpById.set(String(p1.id), 5000);
+      if (p2.id != null) matchHpById.set(String(p2.id), 5000);
+
+      const roundLines = matchRounds.map((roundResult, index) => {
+        const roundPlayers = roundResult.presentation_data?.players || [];
+        const playersById = new Map(
+          roundPlayers.filter(item => item.id != null).map(item => [String(item.id), item])
+        );
+
+        const resultPlayer1Id = roundResult.player1_id == null ? null : String(roundResult.player1_id);
+        const resultPlayer2Id = roundResult.player2_id == null ? null : String(roundResult.player2_id);
+        const resultWinnerId = roundResult.winner_id == null ? null : String(roundResult.winner_id);
+
+        // В result score1/hp1 относятся к player1_id, score2/hp2 — к player2_id.
+        // Не привязываем их к seat 1/2: в старых матчах player1 был первым ответившим.
+        const resultPlayer1 = resultPlayer1Id ? playersById.get(resultPlayer1Id) : null;
+        const resultPlayer2 = resultPlayer2Id ? playersById.get(resultPlayer2Id) : null;
+        const score1 = Number(roundResult.player1_score ?? resultPlayer1?.score ?? 1);
+        const score2 = Number(roundResult.player2_score ?? resultPlayer2?.score ?? 1);
+
+        let winnerId = resultWinnerId;
+        if (!winnerId) {
+          if (score1 > score2) winnerId = resultPlayer1Id;
+          else if (score2 > score1) winnerId = resultPlayer2Id;
+        }
+        const winnerPlayer = winnerId ? playersById.get(winnerId) : null;
+        const roundWinner = winnerPlayer?.nickname ||
+          (winnerId && p1.id != null && String(p1.id) === winnerId ? p1.nickname : "") ||
+          (winnerId && p2.id != null && String(p2.id) === winnerId ? p2.nickname : "");
+        const roundDifference = Math.abs(Number(
+          roundResult.difference ?? (score1 - score2)
+        ));
+
+        // HP после раунда хранятся в той же паре ID, что и player1_id/player2_id.
+        const afterHp1Raw = roundResult.player1_hp;
+        const afterHp2Raw = roundResult.player2_hp;
+        const hasHp1 = resultPlayer1Id != null && afterHp1Raw != null &&
+          Number.isFinite(Number(afterHp1Raw));
+        const hasHp2 = resultPlayer2Id != null && afterHp2Raw != null &&
+          Number.isFinite(Number(afterHp2Raw));
+
+        let line;
+        if (roundResult.round_type === "regeneration" && roundDifference > 0) {
+          if (!winnerId) {
+            line = "🤝 Равный результат — HP не меняются";
+          } else {
+            const beforeHp = matchHpById.has(winnerId) ? matchHpById.get(winnerId) : 5000;
+            const afterHpRaw = winnerId === resultPlayer1Id ? afterHp1Raw
+              : winnerId === resultPlayer2Id ? afterHp2Raw : null;
+            const actualHealing = afterHpRaw != null && Number.isFinite(Number(afterHpRaw))
+              ? Math.max(0, Math.min(5000, Number(afterHpRaw)) - beforeHp)
+              : Math.min(roundDifference, Math.max(0, 5000 - beforeHp));
+            line = "💚 " + (roundWinner || "Игрок") + " восстанавливает " + actualHealing + " HP";
+          }
+        } else if (roundDifference > 0) {
+          const multiplier = Number(roundResult.damage_multiplier || 1);
+          const base = Number(roundResult.base_difference ?? roundDifference);
+          const bonus = Math.max(0, roundDifference - base);
+          line = multiplier > 1 && bonus > 0
+            ? "⚔️ " + (roundWinner || "Игрок") + " наносит " + roundDifference + " урона (" + base + " + " + bonus + " от коэффициента)"
+            : "⚔️ " + (roundWinner || "Игрок") + " наносит " + roundDifference + " урона";
+        } else {
+          line = "🤝 Равный результат — HP не меняются";
+        }
+
+        // Обновляем состояние HP отдельно для каждого реального ID игрока.
+        if (hasHp1) matchHpById.set(resultPlayer1Id, Math.max(0, Math.min(5000, Number(afterHp1Raw))));
+        if (hasHp2) matchHpById.set(resultPlayer2Id, Math.max(0, Math.min(5000, Number(afterHp2Raw))));
+
+        // Совместимость со старыми записями без HP-полей.
+        if (!hasHp1 && !hasHp2 && roundDifference > 0 && winnerId) {
+          const beforeHp = matchHpById.has(winnerId) ? matchHpById.get(winnerId) : 5000;
+          if (roundResult.round_type === "regeneration") {
+            matchHpById.set(winnerId, Math.min(5000, beforeHp + roundDifference));
+          } else {
+            const loserId = winnerId === resultPlayer1Id ? resultPlayer2Id : resultPlayer1Id;
+            if (loserId) {
+              const loserHp = matchHpById.has(loserId) ? matchHpById.get(loserId) : 5000;
+              matchHpById.set(loserId, Math.max(0, loserHp - roundDifference));
+            }
+          }
+        }
+
+        return "<div class='match-round-line'>" + (index + 1) + ". " + line + "</div>";
+      }).join("");
+
+      const safeText = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[char]));
+      const matchWinnerId = result.match_winner_id == null ? null : String(result.match_winner_id);
+      const matchWinnerName = matchWinnerId && p1.id != null && String(p1.id) === matchWinnerId
+        ? p1.nickname
+        : matchWinnerId && p2.id != null && String(p2.id) === matchWinnerId
+          ? p2.nickname
+          : "";
+      const hpMargin = Math.abs(finalHp1 - finalHp2);
+      const winnerMarkup = matchWinnerName
+        ? "<div class='match-winner-block'><div class='match-crown'>👑</div>" +
+          "<div class='match-winner-name'>" + safeText(matchWinnerName) + "</div>" +
+          "<div class='match-margin'>выиграл " +
+          safeText(matchWinnerName === p1.nickname ? p2.nickname : p1.nickname) +
+          " на " + hpMargin + " HP</div></div>"
+        : "<div class='match-winner-block'><div class='match-winner-name'>🤝 Ничья!</div></div>";
+
+      // На финальном экране оставляем только сводку матча и кнопку возврата.
+      $("roundModeBadge").parentElement.classList.add("hidden");
+      $("roundTimer").classList.add("hidden");
+      $("questionText").classList.add("hidden");
+      $("roundImageWrap").classList.add("hidden");
+      $("answerInput").closest(".field").classList.add("hidden");
+      $("answerBtn").classList.add("hidden");
+      $("answerMessage").classList.add("hidden");
+      $("opponentNotice").classList.add("hidden");
+      document.querySelector(".players").classList.add("hidden");
+      $("leaveBtn").classList.remove("hidden");
+
+      resultBox.innerHTML =
+        "<div class='match-summary'>" +
+          "<div class='match-summary-flag'>🏁</div>" +
+          "<div class='match-summary-title'>ИТОГИ МАТЧА</div>" +
+          "<div class='match-round-list'>" + roundLines + "</div>" +
+          winnerMarkup +
+          "<div class='match-thanks'>Спасибо за игру!</div>" +
+        "</div>";
+      resultAnimationActive = false;
       return;
     }
 
-    $("roundResult").insertAdjacentHTML(
-      "beforeend",
-      "<div class='result-countdown' id='resultCountdown'>Следующий раунд через 20 секунд</div>" +
-      "<div class='result-progress'><span></span></div>"
-    );
-
-    $("roomStatus").textContent = "Раунд завершён. Посмотрите результаты!";
-
+    $("duelNext").textContent = "Следующий раунд через 20 секунд";
+    $("duelProgress").classList.add("running");
     let secondsLeft = 20;
     resultCountdownInterval = setInterval(() => {
       secondsLeft -= 1;
-      const counter = $("resultCountdown");
-      if (counter) {
-        counter.textContent = secondsLeft > 0
-          ? "Следующий раунд через " + secondsLeft + " сек."
-          : "Загружаем следующий раунд...";
-      }
+      const counter = $("duelNext");
+      if (counter) counter.textContent = secondsLeft > 0
+        ? "Следующий раунд через " + secondsLeft + " сек."
+        : "Загружаем следующий раунд...";
       if (secondsLeft <= 0) {
         clearInterval(resultCountdownInterval);
         resultCountdownInterval = null;
@@ -1237,16 +2004,25 @@
     }, 1000);
 
     nextRoundTimeout = setTimeout(async () => {
+      resultAnimationActive = false;
       currentRoundId = null;
       submittedAnswer = null;
       resultShownRoundId = null;
       timeoutSubmissionStarted = false;
+      $("roundPanel").classList.remove("showing-results");
       $("roundResult").classList.add("hidden");
-      $("roundResult").classList.remove("result-enter");
+      $("roundResult").innerHTML = "";
+      $("answerInput").closest(".field").classList.remove("hidden");
+      $("answerBtn").classList.remove("hidden");
       $("answerInput").disabled = false;
       $("answerInput").value = "";
       $("roundPanel").classList.add("hidden");
       await refreshRoom();
+      // Если обычное обновление комнаты было занято polling-запросом,
+      // отдельно инициируем загрузку следующего раунда.
+      if (!currentRoundId && !roundRequestInProgress) {
+        await loadCurrentRound();
+      }
     }, 20000);
   }
 
@@ -1276,6 +2052,8 @@
   // =====================================
 
   async function displayRound(data) {
+    // Кнопка выхода остаётся только в лобби и на финальном экране матча.
+    $("leaveBtn").classList.add("hidden");
     // Не показываем условие ни на мгновение до завершения общего отсчёта.
     $("roundPanel").classList.add("hidden");
 
@@ -1291,10 +2069,29 @@
       timeoutSubmissionStarted = false;
     }
 
-    $("roundNumber").textContent = "Раунд " + data.round_number;
-    $("roundTopic").textContent = data.round_type === "regeneration"
-      ? " · ВОССТАНОВИТЕЛЬНЫЙ РАУНД"
-      : (data.question.topic || "");
+    resultAnimationActive = false;
+    $("roundPanel").classList.remove("showing-results");
+    $("roundTimer").classList.remove("hidden");
+    $("questionText").classList.remove("hidden");
+    $("roundImageWrap").classList.remove("hidden");
+    $("answerInput").closest(".field").classList.remove("hidden");
+    $("answerBtn").classList.remove("hidden");
+    const isRegenerationRound = data.round_type === "regeneration";
+    const attackMultiplier = Number(data.damage_multiplier || 1);
+    $("roundModeBadge").textContent = isRegenerationRound
+      ? "ВОССТАНОВИТЕЛЬНЫЙ РАУНД"
+      : "АТАКУЮЩИЙ РАУНД";
+    $("roundModeBadge").className = "round-mode-badge " +
+      (isRegenerationRound ? "regeneration" : "attack");
+
+    const multiplierBadge = $("damageMultiplierBadge");
+    if (!isRegenerationRound && attackMultiplier > 1) {
+      multiplierBadge.textContent = "Урон x" + String(attackMultiplier);
+      multiplierBadge.classList.remove("hidden");
+    } else {
+      multiplierBadge.textContent = "";
+      multiplierBadge.classList.add("hidden");
+    }
 
     // Сначала вставляем условие как обычный текст, чтобы HTML из базы
     // никогда не исполнялся. Затем отдельно преобразуем формулы KaTeX.
@@ -1463,11 +2260,15 @@
       $("playerTwo").textContent =
         second?.nickname || "Ожидание...";
 
-      $("hpOne").textContent =
-        (first?.hp ?? 5000) + " HP";
-
-      $("hpTwo").textContent =
-        second ? second.hp + " HP" : "—";
+      // Во время текущего раунда HP не обновляем фоновым опросом.
+      // Сервер меняет HP одновременно с фиксацией результата, и Realtime
+      // может прийти раньше итоговой анимации. Значения обновит только
+      // showRoundResult() в нужный момент анимации.
+      if (!currentRoundId && !resultAnimationActive &&
+          !$("roundPanel").classList.contains("showing-results")) {
+        updateHpDisplay(1, first?.hp ?? 5000);
+        updateHpDisplay(2, second ? second.hp : null);
+      }
 
       // ОБА ИГРОКА ПОДКЛЮЧЕНЫ
 
@@ -1554,10 +2355,12 @@
 
     if (answerBusy || submittedAnswer !== null || !currentRoom || !currentRoundId) return;
 
-    const rawAnswer = isTimeout ? "" : $("answerInput").value.trim();
+    // Поддерживаем русскую десятичную запятую: 0,0864 и 0.0864.
+    const enteredAnswer = isTimeout ? "" : $("answerInput").value.trim();
+    const rawAnswer = isTimeout ? "" : enteredAnswer.replace(/,/g, ".");
 
-    if (!isTimeout && !rawAnswer) {
-      $("answerMessage").textContent = "Сначала введи числовой ответ.";
+    if (!isTimeout && !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(rawAnswer)) {
+      $("answerMessage").textContent = "Введи число. Десятичную часть можно отделять запятой или точкой, например 0,0864.";
       $("answerMessage").className = "message error";
       $("answerMessage").classList.remove("hidden");
       return;
@@ -1579,20 +2382,25 @@
       });
 
       submittedAnswer = rawAnswer;
-      $("answerMessage").textContent = isTimeout
-        ? "Время вышло. Ожидаем соперника..."
-        : "Ответ принят! Ожидаем соперника...";
-      $("answerMessage").className = "message";
-      $("answerMessage").classList.remove("hidden");
-      stopRoundTimers();
-      $("opponentNotice").classList.add("hidden");
+      $("answerMessage").classList.add("hidden");
+      // После отправки меняется только состояние и подпись кнопки.
+      // Информация об ожидании отображается сверху, рядом с таймером.
+      $("answerBtn").textContent = isTimeout ? "ВРЕМЯ ВЫШЛО" : "ОТВЕТ ПРИНЯТ";
+      $("answerBtn").disabled = true;
+      $("answerInput").disabled = true;
+      $("roundTimer").classList.add("warning");
+      $("opponentNotice").textContent =
+        data.result && !data.waiting_for_opponent
+          ? "Ваш ответ принят"
+          : "Ваш ответ принят, ожидаем соперника";
+      $("opponentNotice").className = "message opponent-waiting";
+      $("opponentNotice").classList.remove("hidden");
 
       if (data.result && !data.waiting_for_opponent) {
         showRoundResult(data.result);
       } else {
-        $("answerBtn").textContent = "ОТВЕТ ПРИНЯТ";
         $("roomStatus").textContent = "Ждём ответ соперника...";
-        startResultPolling();
+        startOpponentStatusPolling();
       }
 
       await refreshRoom();
@@ -1655,8 +2463,8 @@
 
       event.target.value = event.target.value
         .toUpperCase()
-        .replace(/[^A-HJ-NP-Z2-9]/g, "")
-        .slice(0, 6);
+        .replace(/[^A-Z]/g, "")
+        .slice(0, 4);
 
     }
   );
