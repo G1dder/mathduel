@@ -995,6 +995,51 @@
 
   let db = null;
 
+  // Разница между часами устройства и временем PostgreSQL.
+  // Все общие игровые дедлайны и отсчёты используют скорректированное время.
+  let serverTimeOffsetMs = 0;
+  let serverClockSynced = false;
+  let clockSyncInterval = null;
+  let clockSyncInProgress = false;
+
+  function getServerNow() {
+    return Date.now() + serverTimeOffsetMs;
+  }
+
+  async function syncServerClock() {
+    if (!db || clockSyncInProgress) return;
+    clockSyncInProgress = true;
+    try {
+      // Несколько измерений; берём образец с минимальным RTT,
+      // чтобы уменьшить влияние задержки сети.
+      let best = null;
+      for (let i = 0; i < 3; i++) {
+        const sentAt = Date.now();
+        const { data, error } = await db.rpc("get_server_time");
+        const receivedAt = Date.now();
+        if (error) throw error;
+        const serverMs = new Date(data).getTime();
+        if (!Number.isFinite(serverMs)) throw new Error("Некорректное время от сервера");
+        const rtt = receivedAt - sentAt;
+        const offset = serverMs - (sentAt + rtt / 2);
+        if (!best || rtt < best.rtt) best = { rtt, offset };
+      }
+      if (best) {
+        // При первой синхронизации сразу выставляем смещение.
+        // В дальнейшем обновляем его плавно, чтобы таймер не прыгал.
+        serverTimeOffsetMs = serverClockSynced
+          ? serverTimeOffsetMs * 0.35 + best.offset * 0.65
+          : best.offset;
+        serverClockSynced = true;
+        console.log("Server clock synced; offset:", Math.round(serverTimeOffsetMs), "ms");
+      }
+    } catch (error) {
+      console.warn("Не удалось синхронизировать часы с Supabase:", errorText(error));
+    } finally {
+      clockSyncInProgress = false;
+    }
+  }
+
   let currentRoom = null;
   let currentChannel = null;
   let currentRoundId = null;
@@ -1269,6 +1314,9 @@
 
     stopRoomWatchers();
     stopRoundTimers();
+    await syncServerClock();
+    if (clockSyncInterval) clearInterval(clockSyncInterval);
+    clockSyncInterval = setInterval(syncServerClock, 60000);
 
     currentRoundId = null;
     roundRequestInProgress = false;
@@ -1342,6 +1390,9 @@
   // =====================================
 
   function stopRoomWatchers() {
+
+    if (clockSyncInterval) clearInterval(clockSyncInterval);
+    clockSyncInterval = null;
 
     if (pollingTimer) {
       clearInterval(pollingTimer);
@@ -1455,13 +1506,13 @@
 
     const update = () => {
       const elapsed = roundStartedAt
-        ? (Date.now() - new Date(roundStartedAt).getTime()) / 1000
+        ? (getServerNow() - new Date(roundStartedAt).getTime()) / 1000
         : 0;
       const globalRemaining = elapsed < 0
         ? 600
         : Math.max(0, Math.ceil(600 - elapsed));
       const opponentRemaining = opponentDeadlineAt
-        ? Math.max(0, Math.ceil((new Date(opponentDeadlineAt).getTime() - Date.now()) / 1000))
+        ? Math.max(0, Math.ceil((new Date(opponentDeadlineAt).getTime() - getServerNow()) / 1000))
         : globalRemaining;
       const remaining = Math.min(globalRemaining, opponentRemaining);
 
@@ -1552,7 +1603,7 @@
     let lastPhase = "";
 
     const update = () => {
-      const remaining = (startTime - Date.now()) / 1000;
+      const remaining = (startTime - getServerNow()) / 1000;
       if (remaining <= 0) {
         clearInterval(startCountdownInterval);
         startCountdownInterval = null;
@@ -1591,7 +1642,7 @@
     };
 
     // Не показываем отсчёт заново, если игрок подключился уже после старта.
-    if (startTime <= Date.now()) {
+    if (startTime <= getServerNow()) {
       overlay.remove();
       $("roundPanel").classList.remove("hidden");
       return;
@@ -1704,8 +1755,8 @@
     const sharedStartAt = result?.presentation_data?.animation_start_at
       ? new Date(result.presentation_data.animation_start_at).getTime()
       : 0;
-    if (Number.isFinite(sharedStartAt) && sharedStartAt > Date.now()) {
-      await new Promise(resolve => setTimeout(resolve, sharedStartAt - Date.now()));
+    if (Number.isFinite(sharedStartAt) && sharedStartAt > getServerNow()) {
+      await new Promise(resolve => setTimeout(resolve, sharedStartAt - getServerNow()));
     }
 
     $("roundPanel").classList.add("showing-results");
@@ -1867,7 +1918,7 @@
       const nextLabel = $("duelNext");
       const progressBar = $("duelProgress");
       const progressFill = progressBar.querySelector("span");
-      const countdownStartedAt = Date.now();
+      const countdownStartedAt = performance.now();
       const countdownDuration = 10000;
 
       nextLabel.textContent = "Итоги матча через 10 сек.";
@@ -1884,7 +1935,7 @@
 
       if (resultCountdownInterval) clearInterval(resultCountdownInterval);
       resultCountdownInterval = setInterval(() => {
-        const elapsed = Date.now() - countdownStartedAt;
+        const elapsed = performance.now() - countdownStartedAt;
         const secondsLeft = Math.max(1, Math.ceil((countdownDuration - elapsed) / 1000));
         if (nextLabel) {
           nextLabel.textContent = "Итоги матча через " + secondsLeft + " сек.";
